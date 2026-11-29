@@ -107,11 +107,16 @@ Deno.serve(async (request: Request) => {
   let lookupErrors = 0;
   let statusUnavailable = 0;
   let updateErrors = 0;
+  const checkedOrderIds = new Set<string>();
   const queue = [...(orders ?? [])];
   const workers = Array.from({ length: Math.min(8, queue.length) }, async () => {
    while (queue.length) {
     const order = queue.shift()!;
-    if (!order.delivery_reference) continue;
+    checkedOrderIds.add(order.id);
+    if (!order.delivery_reference) {
+      statusUnavailable++;
+      continue;
+    }
     try {
       const checkUrl = new URL(`${base}/live/api/context/business/transaction/check-transaction-status`);
       const candidates = [...new Set([hubnetReference(order.delivery_reference), order.delivery_reference])];
@@ -181,11 +186,14 @@ Deno.serve(async (request: Request) => {
         errorName: error instanceof Error ? error.name : "UnknownError",
       });
     }
-    finally {
-      await service.from("orders").update({ last_provider_status_checked_at: new Date().toISOString() }).eq("id", order.id);
-    }
    }
   });
   await Promise.all(workers);
+  if (checkedOrderIds.size) {
+    const { error: checkedAtError } = await service.from("orders")
+      .update({ last_provider_status_checked_at: new Date().toISOString() })
+      .in("id", [...checkedOrderIds]);
+    if (checkedAtError) console.error("Could not save Hubnet status-check timestamps", { count: checkedOrderIds.size, error: checkedAtError.message });
+  }
   return json(200, { success: true, checked: orders?.length ?? 0, updated, lookup_errors: lookupErrors, status_unavailable: statusUnavailable, update_errors: updateErrors });
 });

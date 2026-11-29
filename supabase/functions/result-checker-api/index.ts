@@ -48,7 +48,7 @@ Deno.serve(async request => {
             console.error("Could not read Super Agent checker prices.", specialPriceError.code ?? "unknown");
             return json(503, { error: "Could not load Super Agent checker prices. Apply migration 202611130001_super_agent_service_prices.sql." });
           }
-          for (const row of specialPrices ?? []) if (row.voucher_type === "BECE" || row.voucher_type === "WASSCE") agentPrices[row.voucher_type] = Number(row.override_price);
+          for (const row of specialPrices ?? []) if (row.voucher_type === "BECE" || row.voucher_type === "WASSCE") agentPrices[row.voucher_type as "BECE" | "WASSCE"] = Number(row.override_price);
         }
         const { data: overrides, error: overrideError } = await service.from("agent_result_checker_prices").select("voucher_type,customer_price").eq("agent_id", signedInUser.id);
         if (overrideError) {
@@ -59,7 +59,7 @@ Deno.serve(async request => {
           return json(503, { error: `Could not load your result checker storefront prices (${overrideError.code ?? "database error"}).` });
         }
         storePrices = { ...pricing.prices };
-        for (const row of overrides ?? []) if (row.voucher_type === "BECE" || row.voucher_type === "WASSCE") storePrices[row.voucher_type] = Number(row.customer_price);
+        for (const row of overrides ?? []) if (row.voucher_type === "BECE" || row.voucher_type === "WASSCE") storePrices[row.voucher_type as "BECE" | "WASSCE"] = Number(row.customer_price);
       }
     }
     let storefrontPrices = pricing.prices;
@@ -76,7 +76,7 @@ Deno.serve(async request => {
         return json(503, { error: `Could not load this agent's result checker prices (${overrideError.code ?? "database error"}).` });
       }
       storefrontPrices = { ...pricing.prices };
-      for (const row of overrides ?? []) if (row.voucher_type === "BECE" || row.voucher_type === "WASSCE") storefrontPrices[row.voucher_type] = Number(row.customer_price);
+      for (const row of overrides ?? []) if (row.voucher_type === "BECE" || row.voucher_type === "WASSCE") storefrontPrices[row.voucher_type as "BECE" | "WASSCE"] = Number(row.customer_price);
     }
     return json(200, { enabled: pricing.enabled, prices: storefrontPrices, ...(agentPrices ? { agent_prices: agentPrices, store_prices: storePrices } : {}),
       fee_enabled: feeSetting?.value?.enabled !== false, fee_rate: Number(feeSetting?.value?.rate_percent ?? 3), provider_configured: !!providerKey() });

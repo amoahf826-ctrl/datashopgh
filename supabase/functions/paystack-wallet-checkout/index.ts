@@ -40,13 +40,18 @@ Deno.serve(async (request: Request) => {
   if (missing.length) {
     return json(503, { error: `Live wallet deposits are not fully configured: ${missing.join(", ")}.` });
   }
+  const configuredSupabaseUrl = supabaseUrl!;
+  const configuredAnonKey = anonKey!;
+  const configuredServiceKey = serviceKey!;
+  const configuredAppBase = appBase!;
+  const configuredPaystackSecret = secret!;
 
-  const auth = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authorization } } });
+  const auth = createClient(configuredSupabaseUrl, configuredAnonKey, { global: { headers: { Authorization: authorization } } });
   const { data: authData, error: authError } = await auth.auth.getUser();
   if (authError || !authData.user?.email) return json(401, { error: "A valid signed-in account with an email is required." });
 
   let base: URL;
-  try { base = new URL(appBase); } catch { return json(503, { error: "APP_BASE_URL must be a valid HTTPS URL." }); }
+  try { base = new URL(configuredAppBase); } catch { return json(503, { error: "APP_BASE_URL must be a valid HTTPS URL." }); }
   if (base.protocol !== "https:" || base.pathname !== "/" || base.username || base.password || base.search || base.hash) {
     return json(503, { error: "APP_BASE_URL must be a secure site origin." });
   }
@@ -59,7 +64,7 @@ Deno.serve(async (request: Request) => {
     return json(400, { error: "Enter a deposit amount from GHS 1.00 to GHS 10,000.00." });
   }
 
-  const service = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const service = createClient(configuredSupabaseUrl, configuredServiceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: setting, error: settingError } = await service.from("platform_settings")
     .select("value").eq("key", "wallet_deposits_enabled").maybeSingle();
   if (settingError || setting?.value?.enabled !== true) return json(503, { error: "Wallet deposits are currently unavailable." });
@@ -106,7 +111,7 @@ Deno.serve(async (request: Request) => {
   try {
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
-      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { Authorization: `Bearer ${configuredPaystackSecret}`, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         email: authData.user.email, amount: chargeCents, currency: "GHS",
         reference: deposit.reference, callback_url: callback.toString(),

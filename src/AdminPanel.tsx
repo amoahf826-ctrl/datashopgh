@@ -74,7 +74,7 @@ export default function AdminPanel({client,notify,onLogout,onAfaPlansChanged,onS
    const auditAgentByOrder=new Map<string,string>();
    for(let offset=0;offset<missingReferralOrders.length;offset+=100){
     const batch=missingReferralOrders.slice(offset,offset+100);
-    const {data:auditRows}=await client.from('audit_log').select('entity_id,details').eq('entity','order').in('entity_id',batch).order('created_at',{ascending:false});
+    const {data:auditRows}=await client.from('audit_log').select('entity_id,details').eq('entity','order').in('action',['live_checkout_created','wallet_bundle_purchase_created']).in('entity_id',batch).order('created_at',{ascending:false});
     for(const event of auditRows??[]){
      const details=event.details&&typeof event.details==='object'?event.details as Record<string,unknown>:{};
      const agentId=typeof details.agent_id==='string'?details.agent_id:'';

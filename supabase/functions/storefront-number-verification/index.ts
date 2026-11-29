@@ -64,5 +64,6 @@ Deno.serve(async (request: Request) => {
 
   const result = await verifyConfiguredNumber(service, body.phone);
   if ("error" in result) return json(502, { error: result.error });
+  if (result.status === "not_required") return json(200, { success: true, phone: body.phone, status: result.status });
   return json(200, { success: true, provider: result.provider, phone: body.phone, status: result.status });
 });

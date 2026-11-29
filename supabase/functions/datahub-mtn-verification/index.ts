@@ -33,6 +33,7 @@ Deno.serve(async (request: Request) => {
   const datahubKey = Deno.env.get("DATAHUB_API_KEY")?.trim();
   if (!supabaseUrl || !anonKey || !serviceKey) return json(503, { error: "Supabase function auth is not configured." });
   if (!datahubKey) return json(503, { error: "DataHub API key is not configured." });
+  const configuredDatahubKey = datahubKey;
 
   const auth = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authorization } } });
   const { data: authData, error: authError } = await auth.auth.getUser();
@@ -65,7 +66,7 @@ Deno.serve(async (request: Request) => {
       try {
         const response = await fetch("https://user.datahubgh.com/api/external/purchases/verify-number", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-API-Key": datahubKey, Accept: "application/json" },
+          headers: { "Content-Type": "application/json", "X-API-Key": configuredDatahubKey, Accept: "application/json" },
           body: JSON.stringify({ phone: number, is_ported_number: true }),
           // Allow DataHub enough time to return its live beneficiary status.
           signal: AbortSignal.timeout(30000),
