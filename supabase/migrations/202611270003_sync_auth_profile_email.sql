@@ -14,16 +14,13 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.sync_profile_email_from_auth_user() from public, anon, authenticated;
-
 drop trigger if exists sync_profile_email_from_auth_user on auth.users;
 create trigger sync_profile_email_from_auth_user
 after update of email on auth.users
 for each row
 when (old.email is distinct from new.email)
 execute function public.sync_profile_email_from_auth_user();
-
 -- Repair existing profile/Auth mismatches from the authoritative login email.
 update public.profiles p
 set email = u.email

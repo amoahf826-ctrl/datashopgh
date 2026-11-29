@@ -1,11 +1,9 @@
 -- Keep paid, nonterminal provider orders synchronized even when no dashboard is open.
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
-
 select cron.unschedule(jobid)
 from cron.job
 where jobname in ('provider-status-sync-datahub', 'provider-status-sync-hubnet');
-
 select cron.schedule(
   'provider-status-sync-datahub',
   '*/2 * * * *',
@@ -22,7 +20,6 @@ select cron.schedule(
     );
   $job$
 );
-
 select cron.schedule(
   'provider-status-sync-hubnet',
   '*/2 * * * *',
