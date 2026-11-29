@@ -255,7 +255,7 @@
 .agent-dashboard-active .agent-balance-card .agent-balance-topup{background:#fff;color:#0e7a43}
 .agent-monthly{margin:0 0 29px}
 .agent-monthly-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 16px}
-.agent-monthly-heading h2{margin:0;color:#182638;font:800 21px Manrope,sans-serif}
+.agent-monthly-heading h2{margin:0;color:#fff;font:800 21px Manrope,sans-serif}
 .agent-monthly-heading button{display:flex;align-items:center;gap:7px;padding:8px 12px;border:0;border-radius:9px;background:#e2edff;color:#2856a5;font:650 11px 'DM Sans';cursor:pointer}
 .agent-metric-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
 .agent-metric-card{min-height:204px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px 19px;border:1.5px solid #33445e;border-radius:15px;color:#182638}

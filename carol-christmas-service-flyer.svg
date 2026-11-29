@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1275" height="1650" viewBox="0 0 1275 1650">
+  <defs>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173d32"/><stop offset="1" stop-color="#0e2b25"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6dda0"/><stop offset="1" stop-color="#d4a64c"/></linearGradient>
+    <clipPath id="photo1"><rect x="82" y="797" width="352" height="438" rx="18"/></clipPath>
+    <clipPath id="photo2"><rect x="461" y="797" width="352" height="438" rx="18"/></clipPath>
+    <clipPath id="photo3"><rect x="840" y="797" width="352" height="438" rx="18"/></clipPath>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#19372f" flood-opacity=".13"/></filter>
+  </defs>
+  <rect width="1275" height="1650" fill="#fbf8f0"/>
+  <rect x="20" y="20" width="1235" height="1610" rx="32" fill="none" stroke="#d5b76d" stroke-width="3"/>
+  <path d="M20 52 Q20 20 52 20 H1223 Q1255 20 1255 52 V540 H20Z" fill="url(#green)"/>
+  <path d="M20 515 Q315 566 637 528 Q940 492 1255 534 V575 Q943 532 637 568 Q310 602 20 554Z" fill="#b64237"/>
+  <g fill="url(#gold)" opacity=".95">
+    <path d="M637 73l10 25 27 1-21 16 8 26-24-15-23 15 8-26-22-16 28-1z"/>
+    <circle cx="589" cy="116" r="4"/><circle cx="689" cy="116" r="4"/>
+  </g>
+  <text x="637" y="177" text-anchor="middle" fill="#f5dfa9" font-family="Georgia,serif" font-size="25" letter-spacing="7">YOU ARE WARMLY INVITED TO</text>
+  <text x="637" y="276" text-anchor="middle" fill="#fffaf0" font-family="Georgia,serif" font-size="71" font-weight="700" letter-spacing="2">CAROL'S</text>
+  <text x="637" y="361" text-anchor="middle" fill="#fffaf0" font-family="Georgia,serif" font-size="74" font-weight="700" letter-spacing="2">CHRISTMAS SERVICE</text>
+  <rect x="427" y="397" width="420" height="4" rx="2" fill="url(#gold)"/>
+  <text x="637" y="450" text-anchor="middle" fill="#f3e8d2" font-family="Arial,sans-serif" font-size="28" letter-spacing="1">Celebrating the birth of Jesus Christ</text>
+  <text x="637" y="492" text-anchor="middle" fill="#f5dfa9" font-family="Georgia,serif" font-size="26" font-style="italic">Luke 2:10–11</text>
+  <text x="637" y="629" text-anchor="middle" fill="#173d32" font-family="Georgia,serif" font-size="42" font-weight="700">A joyful celebration of the good news</text>
+  <text x="637" y="681" text-anchor="middle" fill="#69756d" font-family="Arial,sans-serif" font-size="23" letter-spacing="2">CHRISTMAS CHEER • CHILDREN • COMMUNITY</text>
+  <g filter="url(#shadow)">
+    <rect x="78" y="793" width="360" height="446" rx="21" fill="#fff"/>
+    <rect x="457" y="793" width="360" height="446" rx="21" fill="#fff"/>
+    <rect x="836" y="793" width="360" height="446" rx="21" fill="#fff"/>
+  </g>
+  <image x="82" y="797" width="352" height="438" preserveAspectRatio="xMidYMid slice" clip-path="url(#photo1)" xlink:href="flyer-assets/carol-service-1.jpeg"/>
+  <image x="461" y="797" width="352" height="438" preserveAspectRatio="xMidYMid slice" clip-path="url(#photo2)" xlink:href="flyer-assets/carol-service-2.jpeg"/>
+  <image x="840" y="797" width="352" height="438" preserveAspectRatio="xMidYMid slice" clip-path="url(#photo3)" xlink:href="flyer-assets/carol-service-3.jpeg"/>
+  <rect x="78" y="1261" width="1118" height="200" rx="22" fill="#f1ead8"/>
+  <rect x="78" y="1261" width="12" height="200" rx="6" fill="#b64237"/>
+  <text x="637" y="1320" text-anchor="middle" fill="#b64237" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="4">SAVE THE DATE</text>
+  <text x="637" y="1377" text-anchor="middle" fill="#173d32" font-family="Georgia,serif" font-size="37" font-weight="700">Friday, 11th December 2026</text>
+  <text x="637" y="1425" text-anchor="middle" fill="#173d32" font-family="Arial,sans-serif" font-size="29">8:30 am</text>
+  <path d="M275 1496 H1000" stroke="#d7cba9" stroke-width="2"/>
+  <text x="637" y="1545" text-anchor="middle" fill="#173d32" font-family="Georgia,serif" font-size="31" font-weight="700">We humbly invite all our cherished parents</text>
+  <text x="637" y="1590" text-anchor="middle" fill="#a3823d" font-family="Arial,sans-serif" font-size="17" letter-spacing="4">COME AND CELEBRATE WITH US</text>
+</svg>
