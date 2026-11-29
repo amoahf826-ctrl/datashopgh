@@ -31,7 +31,7 @@ const sections:Array<[Section,string,typeof LayoutDashboard]>=[
 const mainNavigation:Section[]=['overview','orders','publicUpdates','help','deposits','superAgent','agentPrices','mainPrices','catalog','afa','airtime','statistics','agents','complaints','debtors','bulkSms','hubnetNumbers','networks','apiProviders','resultCheckers','settings'];
 const unavailable:Partial<Record<Section,string>>={publicUpdates:'Public notices are not connected to a publishing service yet.',superAgent:'Super Agent management is not configured for CheapDataBundle.'};
 
-export default function AdminPanel({client,notify,onLogout,onAfaPlansChanged,onSettingsChanged,liveSalesEnabled,onBackToDashboard}:{client:SupabaseClient;notify:(message:string)=>void;onLogout:()=>void;onAfaPlansChanged:()=>void;onSettingsChanged:()=>void;liveSalesEnabled:boolean;onBuyData:()=>void;onBackToDashboard:()=>void}){
+export default function AdminPanel({client,notify,onLogout,onAfaPlansChanged,onSettingsChanged,onBackToDashboard}:{client:SupabaseClient;notify:(message:string)=>void;onLogout:()=>void;onAfaPlansChanged:()=>void;onSettingsChanged:()=>void;liveSalesEnabled:boolean;onBuyData:()=>void;onBackToDashboard:()=>void}){
  const today=dateInputValue(new Date());
  const initialOrderStart=new Date();initialOrderStart.setHours(0,0,0,0);
  const catalogLoadedAtRefresh=useRef<number|null>(null);
