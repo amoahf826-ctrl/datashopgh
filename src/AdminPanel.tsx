@@ -103,7 +103,7 @@ export default function AdminPanel({client,notify,onLogout,onAfaPlansChanged,onS
      agent_name:profile?.full_name||agent?.business_name||agent?.username||profile?.email||(isMainStoreOrder?mainStoreAdmin?.full_name||mainStoreAdmin?.email:null)||null,
      agent_email:profile?.email||(isMainStoreOrder?mainStoreAdmin?.email:null)||null,
      agent_label:profile?.full_name||profile?.email||agent?.business_name||agent?.username||agent?.referral_code||(isMainStoreOrder?mainStoreAdmin?.full_name||mainStoreAdmin?.email:null)||null,
-     order_source:referralId||isAgentBuyer?'Agent Dashboard':'Storefront'};
+     order_source:referralId?'Agent Storefront':isAgentBuyer?'Agent Dashboard':'Storefront'};
    }));
   }
   void load();
@@ -149,7 +149,7 @@ export default function AdminPanel({client,notify,onLogout,onAfaPlansChanged,onS
     const {data:agentRows,error:agentError}=agentOwnerIds.length?await client.from('agent_accounts').select('user_id').in('user_id',agentOwnerIds):{data:[],error:null};
     if(agentError)throw agentError;
     const agentOwners=new Set((agentRows??[]).map(agent=>String(agent.user_id)));
-    setRefundOrders(refundedOrders.map(order=>({...order,order_source:order.referred_by_agent_id||agentOwners.has(String(order.user_id??''))?'Agent Dashboard':'Storefront',bundle:Array.isArray(order.bundles)?order.bundles[0]??null:order.bundles??null})));
+    setRefundOrders(refundedOrders.map(order=>({...order,order_source:order.referred_by_agent_id?'Agent Storefront':agentOwners.has(String(order.user_id??''))?'Agent Dashboard':'Storefront',bundle:Array.isArray(order.bundles)?order.bundles[0]??null:order.bundles??null})));
     const userIds=[...new Set([...activities.map(item=>String(item.user_id??'')),...refundedOrders.map(item=>String(item.user_id??''))].filter(Boolean))];
     if(!userIds.length){setRefundAccounts({});return;}
     const [{data:profiles,error:profileError},{data:wallets,error:walletError}]=await Promise.all([client.from('profiles').select('id,email').in('id',userIds),client.from('wallets').select('user_id,balance').in('user_id',userIds)]);
