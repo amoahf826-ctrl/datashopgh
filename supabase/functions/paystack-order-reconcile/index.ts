@@ -51,11 +51,38 @@ Deno.serve(async (request: Request) => {
   let body: { reference?: unknown };
   try { body = await request.json(); } catch { return json(400, { error: "Request body must be JSON." }); }
   const reference = body.reference;
-  if (typeof reference !== "string" || !/^DSGH-[a-f0-9]{32}$/i.test(reference)) {
-    return json(400, { error: "A valid storefront payment reference is required." });
+  if (typeof reference !== "string" || !/^(DSGH|AFA)-[a-f0-9]{32}$/i.test(reference)) {
+    return json(400, { error: "A valid payment reference is required." });
   }
 
   const service = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  if (reference.startsWith("AFA-")) {
+    const { data: intent, error: intentError } = await service.from("afa_checkout_intents")
+      .select("id,charge_amount,status").eq("payment_reference", reference).maybeSingle();
+    if (intentError) return json(500, { error: "Could not load the AFA checkout." });
+    if (!intent) return json(404, { error: "No AFA checkout matches that payment reference." });
+    if (intent.status === "paid") return json(200, { success: true, already_processed: true });
+    try {
+      const verified = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+        headers: { Authorization: `Bearer ${paystackSecret}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(12000),
+      });
+      const result = await verified.json().catch(() => null);
+      const transaction = result?.data;
+      if (!verified.ok || result?.status !== true || transaction?.status !== "success" ||
+          transaction?.reference !== reference || transaction?.currency !== "GHS" ||
+          !Number.isSafeInteger(transaction?.amount) || !Number.isSafeInteger(transaction?.requested_amount) ||
+          transaction.amount < transaction.requested_amount ||
+          transaction.requested_amount !== Math.round(Number(intent.charge_amount) * 100)) {
+        return json(200, { success: false, pending: true, message: "Paystack has not confirmed this AFA payment yet." });
+      }
+      const { data, error } = await service.rpc("finalize_paid_afa_checkout", {
+        p_reference: reference, p_amount: transaction.requested_amount, p_currency: transaction.currency,
+      });
+      if (error || data?.success !== true) return json(502, { error: "Payment was verified but the AFA request could not be saved yet. Paystack webhook will retry." });
+      return json(200, { success: true, already_processed: data.already_processed === true, afa_request: true });
+    } catch { return json(502, { error: "Could not verify or reconcile this AFA payment right now. Paystack webhook will retry." }); }
+  }
   const { data: order, error: orderError } = await service.from("orders")
     .select("id,price,charge_amount,payment_status")
     .eq("payment_reference", reference).maybeSingle();

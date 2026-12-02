@@ -98,6 +98,33 @@ Deno.serve(async (request: Request) => {
   }
   if (eventName !== "charge.success" || !reference) return response(200, { received: true });
 
+  if (reference.startsWith("AFA-")) {
+    const { data: intent, error: intentError } = await service.from("afa_checkout_intents")
+      .select("id,charge_amount,status").eq("payment_reference", reference).maybeSingle();
+    if (intentError) return response(500, { error: "Could not load the AFA checkout; Paystack may retry." });
+    if (!intent) return response(200, { received: true, ignored: true });
+    if (intent.status === "paid") return response(200, { received: true, duplicate: true });
+    try {
+      const verified = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+        headers: { Authorization: `Bearer ${secret}`, Accept: "application/json" }, signal: AbortSignal.timeout(10000),
+      });
+      const result = await verified.json().catch(() => null);
+      const transaction = result?.data;
+      if (!verified.ok || result?.status !== true || transaction?.status !== "success" ||
+          transaction?.reference !== reference || transaction?.currency !== "GHS" ||
+          !Number.isSafeInteger(transaction?.amount) || !Number.isSafeInteger(transaction?.requested_amount) ||
+          transaction.amount < transaction.requested_amount ||
+          transaction.requested_amount !== Math.round(Number(intent.charge_amount) * 100)) {
+        return response(200, { received: true, verified: false });
+      }
+      const { data, error } = await service.rpc("finalize_paid_afa_checkout", {
+        p_reference: reference, p_amount: transaction.requested_amount, p_currency: transaction.currency,
+      });
+      if (error || data?.success !== true) return response(500, { error: "Verified AFA payment could not be finalized; Paystack may retry." });
+      return response(200, { received: true, afaRequest: "submitted", duplicate: data.already_processed === true });
+    } catch { return response(500, { error: "Could not verify AFA payment; Paystack may retry." }); }
+  }
+
   if (reference.startsWith("RCHK-")) {
     if (!datahubKey) return response(503, { error: "DataHub voucher delivery is not configured; Paystack may retry this webhook." });
     const { data: checker, error: checkerError } = await service.from("result_checker_orders")
