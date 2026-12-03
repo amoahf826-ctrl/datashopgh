@@ -45,12 +45,14 @@ Deno.serve(async (request: Request) => {
 
   const service = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: deposit, error: depositError } = await service.from("deposits")
-    .select("id,user_id,amount,fee_amount,charge_amount,status,provider_reference,checkout_url")
+    .select("id,user_id,amount,fee_amount,charge_amount,debt_recovered_amount,status,provider_reference,checkout_url")
     .eq("provider", "paystack").eq("provider_reference", body.reference).eq("user_id", authData.user.id).maybeSingle();
   if (depositError || !deposit) return json(404, { error: "This wallet deposit was not found for your account." });
   if (deposit.status === "successful") {
     const { data: wallet } = await service.from("wallets").select("balance").eq("user_id", authData.user.id).maybeSingle();
-    return json(200, { success: true, credited: false, balance: Number(wallet?.balance ?? 0), message: "This payment was already credited." });
+    return json(200, { success: true, credited: false, balance: Number(wallet?.balance ?? 0),
+      wallet_amount: Number(deposit.amount), debt_recovered_amount: Number(deposit.debt_recovered_amount ?? 0),
+      message: "This payment was already credited." });
   }
   if (deposit.status !== "pending") return json(409, { error: "This wallet deposit is no longer pending." });
 
@@ -73,7 +75,8 @@ Deno.serve(async (request: Request) => {
     });
     if (claimError || !claim) return json(500, { error: "Verified wallet payment could not be credited. Contact support with your reference." });
     return json(200, { success: true, credited: claim.credited, balance: Number(claim.balance ?? 0),
-      wallet_amount: Number(claim.amount_credited ?? deposit.amount), fee_amount: Number(deposit.fee_amount ?? 0),
+      wallet_amount: Number(claim.amount_credited ?? deposit.amount),
+      debt_recovered_amount: Number(claim.debt_recovered_amount ?? 0), fee_amount: Number(deposit.fee_amount ?? 0),
       charge_amount: Number(deposit.charge_amount ?? deposit.amount), message: "Wallet payment verified." });
   } catch {
     return json(502, { error: "Could not verify payment with Paystack. The webhook will retry if payment succeeded." });
