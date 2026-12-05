@@ -1,7 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { purchaseDataHubVouchers } from "../_shared/datahub-vouchers.ts";
+import { authenticateAgentPartnerKey } from "../_shared/agent-partner-auth.ts";
 
-const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json" };
+const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-agent-api-key", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json" };
 const json = (status: number, data: Record<string, unknown>) => new Response(JSON.stringify(data), { status, headers });
 function key(legacy: string, collection: string): string | undefined {
   const direct = Deno.env.get(legacy)?.trim(); if (direct) return direct;
@@ -26,7 +27,16 @@ Deno.serve(async request => {
   const service = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const authorization = request.headers.get("Authorization");
   let signedInUser: { id: string; email?: string } | null = null;
-  if (authorization?.startsWith("Bearer ")) {
+  const suppliedAgentKey = request.headers.get("x-agent-api-key")?.trim() ?? "";
+  if (suppliedAgentKey) {
+    const authentication = await authenticateAgentPartnerKey(service, suppliedAgentKey);
+    if ("error" in authentication) return json(authentication.status, { error: authentication.error });
+    signedInUser = { id: authentication.agentId };
+    if (!['catalog', 'wallet_purchase'].includes(String(body.action ?? ''))) {
+      return json(400, { error: "Agent API keys support only catalog and wallet_purchase actions." });
+    }
+  }
+  if (!signedInUser && authorization?.startsWith("Bearer ")) {
     const auth = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authorization } } });
     const { data } = await auth.auth.getUser();
     if (data.user) signedInUser = { id: data.user.id, email: data.user.email ?? undefined };
@@ -78,7 +88,10 @@ Deno.serve(async request => {
       storefrontPrices = { ...pricing.prices };
       for (const row of overrides ?? []) if (row.voucher_type === "BECE" || row.voucher_type === "WASSCE") storefrontPrices[row.voucher_type as "BECE" | "WASSCE"] = Number(row.customer_price);
     }
-    return json(200, { enabled: pricing.enabled, prices: storefrontPrices, ...(agentPrices ? { agent_prices: agentPrices, store_prices: storePrices } : {}),
+    return json(200, { success: true, enabled: pricing.enabled, currency: "GHS", products: [
+      { voucher_type: "BECE", name: "BECE Results Checker", available: pricing.enabled && Number(agentPrices?.BECE ?? pricing.agent_prices.BECE) > 0 },
+      { voucher_type: "WASSCE", name: "WASSCE Results Checker", available: pricing.enabled && Number(agentPrices?.WASSCE ?? pricing.agent_prices.WASSCE) > 0 },
+    ], prices: storefrontPrices, ...(agentPrices ? { agent_prices: agentPrices, store_prices: storePrices } : {}),
       fee_enabled: feeSetting?.value?.enabled !== false, fee_rate: Number(feeSetting?.value?.rate_percent ?? 3), provider_configured: !!providerKey() });
   }
 
@@ -118,10 +131,32 @@ Deno.serve(async request => {
 
   if (body.action === "wallet_purchase") {
     if (!signedInUser) return json(401, { error: "Sign in to use your agent wallet." });
+    const partnerApiKeyRequest = Boolean(suppliedAgentKey);
+    const idempotencyKey = typeof body.idempotency_key === "string" ? body.idempotency_key.trim() : "";
+    if (partnerApiKeyRequest && !/^[0-9a-f-]{36}$/i.test(idempotencyKey)) {
+      return json(400, { error: "Provide a UUID idempotency_key for each voucher purchase." });
+    }
     const reference = `RCW-${crypto.randomUUID().replaceAll("-", "")}`;
-    const created = await service.rpc("create_result_checker_wallet_order", { p_user_id: signedInUser.id, p_voucher_type: voucherType, p_phone: phone, p_quantity: quantity, p_reference: reference });
+    const created = partnerApiKeyRequest
+      ? await service.rpc("agent_partner_create_voucher_order", {
+        p_agent_id: signedInUser.id, p_voucher_type: voucherType, p_phone: phone,
+        p_quantity: quantity, p_idempotency_key: idempotencyKey,
+      })
+      : await service.rpc("create_result_checker_wallet_order", {
+        p_user_id: signedInUser.id, p_voucher_type: voucherType, p_phone: phone,
+        p_quantity: quantity, p_reference: reference,
+      });
     if (created.error) return json(400, { error: created.error.message });
     const orderId = String(created.data?.order_id ?? "");
+    if (partnerApiKeyRequest && created.data?.duplicate) {
+      if (created.data.status === "completed") {
+        return json(200, { success: true, ...created.data, message: "This voucher request was already completed." });
+      }
+      if (created.data.status === "failed") {
+        return json(400, { success: false, ...created.data, message: "This voucher request already failed and its wallet charge was returned. Use a new idempotency key for a new purchase." });
+      }
+      return json(202, { success: false, ...created.data, message: "This voucher request is already processing or needs review. Do not retry with a new key; check the order status first." });
+    }
     const origin = Deno.env.get("APP_BASE_URL")?.trim().replace(/\/$/, "");
     const purchased = await purchaseDataHubVouchers(datahubKey, voucherType as "BECE" | "WASSCE", phone, quantity, origin);
     const finished = await service.rpc("finish_result_checker_order", {
@@ -131,7 +166,9 @@ Deno.serve(async request => {
     });
     if (finished.error) return json(503, { error: "The provider response was received, but could not be saved. Contact support before retrying.", order_id: orderId });
     if (!purchased.ok) return json(purchased.definite ? 400 : 202, { error: purchased.message, order_id: orderId, status: purchased.definite ? "failed" : "needs_review", wallet_balance: finished.data?.wallet_balance });
-    return json(200, { success: true, order_id: orderId, wallet_balance: created.data.wallet_balance, vouchers: purchased.result.vouchers, message: purchased.result.message });
+    return json(200, { success: true, order_id: orderId, voucher_type: voucherType, recipient_phone: phone,
+      quantity, total_amount: Number(created.data.total_amount ?? 0), wallet_balance: finished.data?.wallet_balance ?? created.data.wallet_balance,
+      status: "completed", vouchers: purchased.result.vouchers, message: purchased.result.message });
   }
 
   if (body.action === "paystack_checkout") {

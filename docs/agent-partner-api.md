@@ -1,32 +1,71 @@
-# CheapDataBundle Agent Partner API
+# CheapDataBundle Agent API
 
-This guide describes the partner endpoint implemented by CheapDataBundle. It is based on the current Supabase Edge Function implementation. Provider routes are selected by the server and credentials are never sent by the caller.
+This API lets an active Agent or Super Agent connect their own website to CheapDataBundle. The API key is scoped to the account that created it. It does not expose the upstream provider credentials.
 
-## Base URL
-
-```text
-https://<project-ref>.supabase.co/functions/v1/wallet-bundle-purchase
-```
+Keep the API key on your server. Do not put it in browser code, mobile apps, or public repositories. Revoke it from the Agent API page if it is exposed.
 
 ## Authentication
 
-Create or revoke a key from **Agent Dashboard → Profile**. Send it in the `x-agent-api-key` header. Keys currently have the form `cdb_live_` followed by 64 hexadecimal characters.
+Send this header with every request:
 
 ```http
-x-agent-api-key: cdb_live_<secret>
+x-agent-api-key: YOUR_AGENT_API_KEY
 Accept: application/json
 Content-Type: application/json
 ```
 
-Keep the key secret. It authorizes spending from the agent's wallet. The server stores only a hash of the key and rejects revoked keys or inactive agent accounts. Do not put the key in browser code or public repositories.
+Requests return JSON. Use Ghana phone numbers in local format: `0` followed by nine digits, for example `0241234567`.
 
-Authenticated agent sessions may also call `POST` with `Authorization: Bearer <session-token>`. The `GET` partner actions require an agent API key.
+## Data bundle orders
 
-## List available plans
+Use the `wallet-bundle-purchase` endpoint shown on your Agent API page.
+
+List active plans:
 
 ```http
-GET /functions/v1/wallet-bundle-purchase?action=plans
-x-agent-api-key: cdb_live_<secret>
+GET ENDPOINT?action=plans
+```
+
+Place an order using a plan `id` from the plans response:
+
+```http
+POST ENDPOINT
+Content-Type: application/json
+x-agent-api-key: YOUR_AGENT_API_KEY
+
+{
+  "bundle_id": "PLAN_ID",
+  "recipient_phone": "0241234567",
+  "idempotency_key": "UUID"
+}
+```
+
+Use a new UUID for each new order. Reuse the same key only when retrying that same request. Orders debit the Agent wallet.
+
+Check an order by its order ID, delivery reference, or provider transaction ID:
+
+```http
+GET ENDPOINT?action=status&reference=ORDER_REFERENCE
+```
+
+## Number verification
+
+Endpoint:
+
+```text
+SUPABASE_URL/functions/v1/storefront-number-verification
+```
+
+Request:
+
+```http
+POST SUPABASE_URL/functions/v1/storefront-number-verification
+Content-Type: application/json
+x-agent-api-key: YOUR_AGENT_API_KEY
+
+{
+  "phone": "0241234567"
+}
 ```
 
 Example response:
@@ -34,108 +73,61 @@ Example response:
 ```json
 {
   "success": true,
-  "currency": "GHS",
-  "plans": [
-    {
-      "id": "<bundle-id>",
-      "network": "Telecel",
-      "category": "Data",
-      "subcategory": "Standard",
-      "size": "2GB",
-      "validity": "<validity>",
-      "price": 9.0,
-      "wallet_cost": 8.2
-    }
-  ]
+  "phone": "0241234567",
+  "status": "verified"
 }
 ```
 
-`price` is the agent storefront/customer price. `wallet_cost` is the amount charged to the agent wallet. Only active plans on active networks are returned.
+The status can be `verified`, `unverified`, `queued`, or `invalid`. The currently configured verification service checks MTN eligibility. This request does not create an order or use wallet funds. Checks are rate limited per Agent account; wait before retrying after HTTP `429`.
 
-## Place a wallet order
+## BECE and WASSCE vouchers
+
+Endpoint:
+
+```text
+SUPABASE_URL/functions/v1/result-checker-api
+```
+
+List products and Agent wallet prices:
 
 ```http
-POST /functions/v1/wallet-bundle-purchase
-x-agent-api-key: cdb_live_<secret>
+POST SUPABASE_URL/functions/v1/result-checker-api
 Content-Type: application/json
-Accept: application/json
-```
+x-agent-api-key: YOUR_AGENT_API_KEY
 
-```json
 {
-  "bundle_id": "<bundle-id-from-plans>",
-  "recipient_phone": "0241234567",
-  "idempotency_key": "<new-uuid-per-customer-order>"
+  "action": "catalog"
 }
 ```
 
-Requirements:
-
-- `bundle_id`: string identifying an active plan returned by `action=plans`, at most 100 characters.
-- `recipient_phone`: Ghana local format, exactly `0` plus nine digits.
-- `idempotency_key`: 36-character UUID-shaped value. Reuse the same key only when retrying the same logical request; use a new key for a new order. It is used inside CheapDataBundle to avoid duplicate wallet orders and is not forwarded to DataHub or Hubnet.
-
-Successful requests return JSON with `success`, order fields, and `delivery_status`. A duplicate idempotency key returns the existing order with `duplicate: true`. Delivery may be `processing`, `delivered`, or `failed`; failed wallet purchases are refunded by the server when its refund operation succeeds. Example shape (some fields are omitted):
-
-```json
-{
-  "success": true,
-  "order_id": "<order-uuid>",
-  "bundle_id": "<bundle-id>",
-  "recipient_phone": "0241234567",
-  "delivery_status": "processing",
-  "wallet_balance": 42.5,
-  "message": "The active provider accepted the order and is processing it."
-}
-```
-
-An insufficient wallet balance returns HTTP `409`. Invalid input or an unavailable plan returns `400`; missing or invalid credentials return `401`; inactive accounts return `403`; configuration or temporary service failures may return `5xx`. Error bodies use `{ "error": "..." }`.
-
-## Check an order
+Buy vouchers using the Agent wallet. Quantity must be from 1 to 100:
 
 ```http
-GET /functions/v1/wallet-bundle-purchase?action=status&reference=<order-reference>
-x-agent-api-key: cdb_live_<secret>
+POST SUPABASE_URL/functions/v1/result-checker-api
+Content-Type: application/json
+x-agent-api-key: YOUR_AGENT_API_KEY
+
+{
+  "action": "wallet_purchase",
+  "voucher_type": "WASSCE",
+  "recipient_phone": "0241234567",
+  "quantity": 1,
+  "idempotency_key": "UUID"
+}
 ```
 
-`reference` may be the order UUID, CheapDataBundle delivery reference, or saved provider transaction reference. The endpoint only returns orders owned by the authenticated agent/API key. A matching order returns `{ "success": true, "order": { ... } }`; otherwise it returns `404`.
+Use a new UUID for each new purchase. Reuse the same key to safely retry that exact request. Reusing it with different purchase details is rejected. Successful responses include the order ID and voucher serial/PIN; treat those values as private customer data.
 
-## Provider routing and formats
+An HTTP `202` with `needs_review` means the provider result could not be confirmed. Do not create a new request to retry it. Check the order in the Agent dashboard and contact support first. A definite failure returns HTTP `400` and the wallet charge is returned automatically.
 
-The caller submits a CheapDataBundle bundle ID; the server looks up its network/size and applies the configured provider assignment or fallback. Do not send provider credentials or provider-specific endpoint names from the client.
+## Common errors
 
-- **DataHub:** `POST https://user.datahubgh.com/api/external/data-purchase`. The server sends `networkKey`, `recipient`, and `capacity` (string in GB units), with `X-API-Key`, JSON/Accept headers, and the configured storefront `Origin`/`Referer`.
-- **Hubnet:** `POST https://hubnet.app/live/api/context/business/transaction/<network-route>`. The server sends `phone`, `volume` (string in MB), a short `reference`, and a `webhook` URL. Headers include `token: Bearer <server-secret>`, JSON content type, and Accept.
-- **Tigo/AirtelTigo:** stored as network `AT`. iShare uses DataHub `AT_PREMIUM` or Hubnet `at-new-transaction`; Big Time uses DataHub `AT_BIGTIME` or Hubnet `big-time-new-transaction`.
-- **Telecel:** DataHub `TELECEL` or Hubnet `telecel-new-transaction`.
+- `400`: invalid request, unavailable product, or insufficient voucher wallet funds.
+- `401`: missing, invalid, or revoked Agent API key.
+- `403`: Agent account is inactive.
+- `404`: requested bundle order reference was not found for this account.
+- `422`: the phone did not pass number verification; no bundle order wallet debit is made.
+- `429`: number verification rate limit reached; wait before trying again.
+- `5xx`: temporary service or configuration problem.
 
-Provider status synchronization is server-to-server. DataHub lookups use the transaction identifier returned by DataHub (`orderNumber` for numeric IDs, otherwise `reference`). Hubnet checks its transaction-status endpoint by reference. The partner caller should use this API's `action=status` endpoint rather than calling provider status APIs directly.
-
-## Operational notes
-
-- Live sales must be enabled and the selected provider must be enabled/configured.
-- MTN orders may require successful number verification before the wallet is charged.
-- Retry the same request with the same idempotency key if the client did not receive a response; check status if the outcome is unclear.
-- Never interpret a transport timeout as permission to submit the same purchase with a new key. Check the order first.
-
-## Sanitized curl examples
-
-```sh
-curl 'https://<project-ref>.supabase.co/functions/v1/wallet-bundle-purchase?action=plans' \
-  -H 'x-agent-api-key: cdb_live_<secret>' \
-  -H 'Accept: application/json'
-```
-
-```sh
-curl 'https://<project-ref>.supabase.co/functions/v1/wallet-bundle-purchase' \
-  -H 'x-agent-api-key: cdb_live_<secret>' \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json' \
-  --data '{"bundle_id":"<bundle-id-from-plans>","recipient_phone":"0241234567","idempotency_key":"<uuid>"}'
-```
-
-```sh
-curl 'https://<project-ref>.supabase.co/functions/v1/wallet-bundle-purchase?action=status&reference=<order-reference>' \
-  -H 'x-agent-api-key: cdb_live_<secret>' \
-  -H 'Accept: application/json'
-```
+The Agent API page in the dashboard contains the live endpoint base URL and the current interactive guide.
