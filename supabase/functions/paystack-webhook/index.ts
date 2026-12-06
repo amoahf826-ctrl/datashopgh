@@ -311,13 +311,13 @@ Deno.serve(async (request: Request) => {
       await markPaidOrderFailed("rejected", providerReference);
     } else if (delivery.ok && accepted && providerStatus === "failed") {
       await markPaidOrderFailed("rejected", providerReference);
-    } else if (delivery.ok && accepted) {
+    } else if (delivery.ok && accepted && providerReference && providerStatus) {
       await service.rpc("update_live_order_delivery", {
         p_reference: claim.delivery_reference,
         p_delivery_status: providerStatus ?? "processing",
         p_provider_transaction_id: typeof providerReference === "string" ? providerReference : (activeProvider === "hubnet" ? hubnetReference(claim.delivery_reference) : null),
       });
-    } else if (delivery.ok && result?.success === true) {
+    } else if (delivery.ok && accepted) {
       await markPaidOrderFailed("ambiguous");
     } else if (delivery.status >= 400 && delivery.status < 500) {
       await markPaidOrderFailed("rejected");

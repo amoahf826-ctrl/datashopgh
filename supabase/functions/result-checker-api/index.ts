@@ -53,11 +53,15 @@ Deno.serve(async request => {
       if (agent) {
         agentPrices = pricing.agent_prices;
         if (agent.agent_type === "super_agent") {
-          const { data: specialPrices, error: specialPriceError } = await service.from("super_agent_result_checker_prices").select("voucher_type,override_price").eq("super_agent_id", signedInUser.id);
-          if (specialPriceError) {
-            console.error("Could not read Super Agent checker prices.", specialPriceError.code ?? "unknown");
-            return json(503, { error: "Could not load Super Agent checker prices. Apply migration 202611130001_super_agent_service_prices.sql." });
+          const [{ data: specialPrices, error: specialPriceError }, { data: generalPrices, error: generalPriceError }] = await Promise.all([
+            service.from("super_agent_result_checker_prices").select("voucher_type,override_price").eq("super_agent_id", signedInUser.id),
+            service.from("super_agent_general_prices").select("item_key,default_price").eq("price_type", "result_checker"),
+          ]);
+          if (specialPriceError || generalPriceError) {
+            console.error("Could not read Super Agent checker prices.", specialPriceError?.code ?? generalPriceError?.code ?? "unknown");
+            return json(503, { error: "Could not load Super Agent checker prices. Apply migration 202612060001_super_agent_general_prices.sql." });
           }
+          for (const row of generalPrices ?? []) if (row.item_key === "BECE" || row.item_key === "WASSCE") agentPrices[row.item_key] = Number(row.default_price);
           for (const row of specialPrices ?? []) if (row.voucher_type === "BECE" || row.voucher_type === "WASSCE") agentPrices[row.voucher_type as "BECE" | "WASSCE"] = Number(row.override_price);
         }
         const { data: overrides, error: overrideError } = await service.from("agent_result_checker_prices").select("voucher_type,customer_price").eq("agent_id", signedInUser.id);

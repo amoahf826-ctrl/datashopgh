@@ -28,6 +28,7 @@ Deno.serve(async (request: Request) => {
   const publicKey = readEnvKey("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEYS");
   const serviceKey = readEnvKey("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS");
   const paystackSecret = Deno.env.get("PAYSTACK_SECRET_KEY")?.trim();
+  const receiptEmail = Deno.env.get("AFA_PAYSTACK_RECEIPT_EMAIL")?.trim().toLowerCase();
   const appBase = (Deno.env.get("APP_BASE_URL")?.trim() || "https://cheapdatabundle.com").replace(/\/+$/, "");
   if (!supabaseUrl || !publicKey || !serviceKey || !paystackSecret?.startsWith("sk_live_")) {
     return json(503, { error: "AFA Paystack checkout is not configured on the server." });
@@ -39,26 +40,29 @@ Deno.serve(async (request: Request) => {
     appOrigin = base.origin;
   } catch { return json(503, { error: "APP_BASE_URL must be a secure site origin." }); }
 
-  let body: Record<string, unknown>;
-  try { body = await request.json(); } catch { return json(400, { error: "Request body must be JSON." }); }
-  const requiredStrings = ["plan_id", "customer_email", "customer_name", "phone", "id_card_number", "registration_location", "date_of_birth", "job", "idempotency_key"];
-  if (requiredStrings.some((key) => typeof body[key] !== "string") ||
-      !/^[0-9a-f-]{36}$/i.test(String(body.idempotency_key)) ||
-      !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(String(body.customer_email).trim()) ||
-      !/^0\d{9}$/.test(String(body.phone)) ||
-      (body.agent_referral_code != null && (typeof body.agent_referral_code !== "string" || body.agent_referral_code.length > 80))) {
-    return json(400, { error: "Complete the AFA details and enter a valid email and Ghana phone number." });
+  if (!receiptEmail || !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(receiptEmail)) {
+    return json(503, { error: "AFA Paystack receipt email is not configured on the server." });
   }
 
-  let signedInUser: { id: string; email?: string } | null = null;
+  let body: Record<string, unknown>;
+  try { body = await request.json(); } catch { return json(400, { error: "Request body must be JSON." }); }
+  const requiredStrings = ["plan_id", "customer_name", "phone", "id_card_number", "registration_location", "date_of_birth", "job", "idempotency_key"];
+  if (requiredStrings.some((key) => typeof body[key] !== "string") ||
+      !/^[0-9a-f-]{36}$/i.test(String(body.idempotency_key)) ||
+      !/^0\d{9}$/.test(String(body.phone)) ||
+      (body.agent_referral_code != null && (typeof body.agent_referral_code !== "string" || body.agent_referral_code.length > 80))) {
+    return json(400, { error: "Complete the AFA details and enter a valid Ghana phone number." });
+  }
+
+  let signedInUser: { id: string } | null = null;
   const authorization = request.headers.get("Authorization");
   if (authorization?.startsWith("Bearer ")) {
     const authClient = createClient(supabaseUrl, publicKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data } = await authClient.auth.getUser();
-    if (data.user) signedInUser = { id: data.user.id, email: data.user.email ?? undefined };
+    if (data.user) signedInUser = { id: data.user.id };
   }
   const referralCode = typeof body.agent_referral_code === "string" ? body.agent_referral_code.trim() : "";
-  const email = (referralCode ? String(body.customer_email) : signedInUser?.email || String(body.customer_email)).trim().toLowerCase();
+  const email = receiptEmail;
   const service = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: liveSales, error: liveSalesError } = await service.from("platform_settings").select("value").eq("key", "storefront_live_sales").maybeSingle();
   if (liveSalesError || liveSales?.value?.enabled !== true) return json(503, { error: "Live Paystack checkout is not enabled yet." });
@@ -84,7 +88,10 @@ Deno.serve(async (request: Request) => {
     p_user_id: referralCode ? null : (signedInUser?.id ?? null),
     p_fee_percent: feePercent,
   });
-  if (createError || !intent) return json(400, { error: createError?.message ?? "Could not prepare AFA checkout." });
+  if (createError || !intent) {
+    console.error("afa-checkout: intent creation failed", { code: createError?.code ?? null });
+    return json(400, { error: "Could not prepare AFA checkout. Please retry. No payment was taken." });
+  }
   if (intent.status === "paid") return json(409, { error: "This AFA request has already been paid." });
   if (intent.checkout_url) return json(200, { success: true, authorization_url: intent.checkout_url, reference: intent.payment_reference, amount: Number(intent.amount), charge_amount: Number(intent.charge_amount), currency: "GHS" });
 
@@ -113,11 +120,18 @@ Deno.serve(async (request: Request) => {
     });
     const result = await initialized.json().catch(() => null);
     if (!initialized.ok || result?.status !== true || typeof result?.data?.authorization_url !== "string") {
+      console.error("afa-checkout: Paystack initialization rejected", { httpStatus: initialized.status, accepted: result?.status === true });
       return json(502, { error: "Paystack could not start checkout. No payment was taken." });
     }
     const { error: saveError } = await service.rpc("save_afa_checkout_url", { p_intent_id: intent.id, p_url: result.data.authorization_url });
-    if (saveError) return json(502, { error: "Checkout started but could not be saved. Contact support before trying again." });
+    if (saveError) {
+      console.error("afa-checkout: checkout URL save failed", { code: saveError.code ?? null });
+      return json(502, { error: "Checkout started but could not be saved. Contact support before trying again." });
+    }
     return json(200, { success: true, authorization_url: result.data.authorization_url, reference: intent.payment_reference,
       amount: Number(intent.amount), charge_amount: Number(intent.charge_amount), currency: "GHS" });
-  } catch { return json(502, { error: "Could not reach Paystack. No payment was taken." }); }
+  } catch (error) {
+    console.error("afa-checkout: Paystack request failed", { name: error instanceof Error ? error.name : "UnknownError" });
+    return json(502, { error: "Could not reach Paystack. No payment was taken." });
+  }
 });

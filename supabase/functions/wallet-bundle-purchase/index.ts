@@ -124,13 +124,15 @@ Deno.serve(async (request: Request) => {
       if (networksError) return json(500, { error: "Could not load available networks." });
       const allowedNetworks = new Set((activeNetworks ?? []).map((network) => network.id));
       const { data: account } = await service.from("agent_accounts").select("agent_type").eq("user_id", accountUserId).maybeSingle();
-      const [{ data: overridesData }, { data: storePrices }, { data: adminPrices }] = await Promise.all([
+      const [{ data: overridesData }, { data: generalData }, { data: storePrices }, { data: adminPrices }] = await Promise.all([
         service.from("super_agent_bundle_prices").select("bundle_id,override_price").eq("super_agent_id", accountUserId),
+        service.from("super_agent_general_prices").select("item_key,default_price").eq("price_type", "bundle"),
         service.from("agent_storefront_bundle_prices").select("bundle_id,customer_price").eq("agent_id", accountUserId),
         service.from("agent_customer_bundle_prices").select("bundle_id,customer_price").eq("agent_id", accountUserId),
       ]);
       const overrides: Record<string, number> = {};
       if (account?.agent_type === "super_agent") {
+        Object.assign(overrides, Object.fromEntries((generalData ?? []).map((row) => [row.item_key, Number(row.default_price)])));
         Object.assign(overrides, Object.fromEntries((overridesData ?? []).map((row) => [row.bundle_id, Number(row.override_price)])));
       }
       const ownStore = Object.fromEntries((storePrices ?? []).map((row) => [row.bundle_id, Number(row.customer_price)]));
@@ -320,7 +322,7 @@ Deno.serve(async (request: Request) => {
       return json(200, { success: true, ...order, delivery_status: "failed", wallet_balance: order.wallet_balance,
         message: `The order was rejected${reason ? `: ${reason}` : ""}. Your wallet debit remains pending administrator review.` });
     }
-    if (delivery.ok && accepted) {
+    if (delivery.ok && accepted && providerTransactionReference && providerStatus) {
       if (providerStatus === "failed") {
         // Hubnet's purchase response can report a transient/ambiguous status.
         // Confirm it against the transaction-status endpoint before refunding;
@@ -363,6 +365,15 @@ Deno.serve(async (request: Request) => {
         message: deliveryStatus === "delivered" ? "Data delivered successfully."
           : deliveryStatus === "processing" ? "The active provider accepted the order and is processing it."
           : "The active provider accepted the order. Its final status is not available yet; check order history shortly." });
+    }
+
+    if (delivery.ok && accepted) {
+      await service.rpc("update_live_order_delivery", {
+        p_reference: deliveryReference, p_delivery_status: "failed",
+        p_provider_transaction_id: providerTransactionReference,
+      });
+      return json(200, { success: true, ...order, delivery_status: "failed", wallet_balance: order.wallet_balance,
+        message: "The provider accepted the request but returned no usable order reference or status. Your wallet debit remains pending administrator review." });
     }
 
     if (delivery.status >= 400 && delivery.status < 500) {

@@ -603,3 +603,61 @@
 .agent-refund-activity-list{display:grid;gap:12px}.agent-refund-activity{padding:16px;border:1px solid #e9e4ec;border-radius:14px;background:#fff}.agent-refund-activity-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.agent-refund-activity-top>div{display:grid;gap:5px}.agent-refund-activity-top small,.agent-refund-activity-details{color:#797181;font-size:11px}.agent-refund-activity-top strong{color:#19843c;font-size:15px;white-space:nowrap}.agent-refund-activity-details{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px}.agent-refund-activity-details span{display:grid;gap:4px}.agent-refund-activity-details b{color:#292a30;font-size:11px;overflow-wrap:anywhere}.agent-refund-activity>p{margin:12px 0 0;color:#797181;font-size:11px}.agent-provider-api-guide{display:grid;gap:10px;padding-top:12px;color:#536174;font-size:12px;line-height:1.55}.agent-provider-api-guide h3{margin:8px 0 0;color:#273247;font-size:13px}.agent-provider-api-guide p{margin:0}.agent-provider-api-guide ul{margin:0;padding-left:20px}.agent-provider-api-guide li{margin:4px 0}.agent-provider-api-guide pre{margin:0;padding:11px;border-radius:10px;background:#f5f7fa;overflow-x:auto}.agent-provider-api-guide code{font-family:ui-monospace,Consolas,monospace}
 .customer-storefront .network-category.info-folder{background:linear-gradient(145deg,#38204f,#21132f)!important;border-color:#9b70dc!important;box-shadow:0 10px 24px #6d28d933!important}.customer-storefront .network-category.info-folder .category-pill{background:#6d28d9!important;color:#fff!important}.customer-storefront .shortcode-card.mtn{border:1px solid #ffcb05;border-top:3px solid #ffcb05;box-shadow:0 8px 22px #ffcb0520}.customer-storefront .shortcode-card.bigtime{border:1px solid #4b79d1;border-top:3px solid #4b79d1;box-shadow:0 8px 22px #3157a51e}.customer-storefront .shortcode-card.telecel{border:1px solid #ed1c2e;border-top:3px solid #ed1c2e;box-shadow:0 8px 22px #ed1c2e1c}.agent-afa-request-item{border-bottom:1px solid #f0edf2}.agent-afa-request-item>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;cursor:pointer;list-style:none}.agent-afa-request-item>summary::-webkit-details-marker{display:none}.agent-afa-request-item>summary>span:first-child{display:grid;gap:6px;min-width:0}.agent-afa-request-item>summary b{font:700 12px Manrope,sans-serif}.agent-afa-request-item>summary small{color:#81788a;font-size:10px}.agent-afa-request-status{display:grid;justify-items:end;gap:5px;flex:none}.agent-afa-request-status>b{color:#6d28d9;font-size:10px}.agent-afa-request-item[open]>summary{border-bottom:1px solid #f0edf2}.agent-afa-request-item dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:13px 0}.agent-afa-request-item dl>div{display:grid;gap:4px;min-width:0}.agent-afa-request-item dt{color:#81788a;font-size:10px}.agent-afa-request-item dd{margin:0;color:#28212f;font-size:12px;font-weight:650;overflow-wrap:anywhere}.agent-afa-form>p{margin:0;color:#797181;font-size:11px;line-height:1.5}
 @media(max-width:540px){.agent-afa-request-item dl{grid-template-columns:1fr}.agent-afa-request-status .agent-order-status{font-size:9px}}
+
+@media(max-width:560px){
+ .admin-plan-provider-row{
+  grid-template-columns:38px minmax(0,1fr);
+  grid-template-areas:"mark details" "price price" "provider provider" "type type" "state state" "edit pause" "delete delete";
+  align-items:stretch;
+  gap:10px 12px;
+  padding:14px 0;
+ }
+ .admin-plan-provider-row>.admin-network-mark{grid-area:mark;align-self:start}
+ .admin-plan-provider-row>.admin-network-mark+div{grid-area:details;min-width:0}
+ .admin-plan-provider-row>.admin-price-field{
+  grid-area:price;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  min-height:52px;
+  margin:0;
+  padding:7px 11px;
+  border-radius:12px;
+  background:#fbfcfe;
+  font-size:12px;
+ }
+ .admin-plan-provider-row>.admin-price-field input{
+  width:100%;
+  min-width:0;
+  height:38px;
+  padding:0 11px;
+  border:1px solid #dfe4eb;
+  border-radius:9px;
+  background:#fff;
+  font:600 14px 'DM Sans',sans-serif;
+  text-align:right;
+ }
+ .admin-plan-provider-row>.admin-price-field+ .admin-bundle-provider{grid-area:provider}
+ .admin-plan-provider-row>.admin-bundle-provider+.admin-bundle-provider{grid-area:type}
+ .admin-plan-provider-row>.admin-bundle-provider{min-width:0;gap:6px;font-size:11px}
+ .admin-plan-provider-row>.admin-bundle-provider select{height:44px;padding:0 11px;border-radius:11px;font-size:12px}
+ .admin-plan-provider-row>.admin-state{grid-area:state;justify-self:start}
+ .admin-plan-provider-row>.admin-state+.admin-action{grid-area:edit}
+ .admin-plan-provider-row>.admin-state+.admin-action+.admin-action{grid-area:pause}
+ .admin-plan-provider-row>.admin-action-delete{grid-area:delete}
+ .admin-plan-provider-row>.admin-action{width:100%;min-width:0;min-height:44px;margin:0;padding:0 10px;justify-content:center;white-space:normal}
+}
+
+.agent-network-tabs button.active.network-tab-mtn-express{background:linear-gradient(135deg,#ff9400 0%,#ffc400 56%,#fff000 100%);color:#2a1800;box-shadow:0 2px 8px #d8700038}
+.agent-package-card.mtn-express{border-color:#f28a00;background:linear-gradient(145deg,#ff9800 0%,#ffc400 52%,#fff000 100%);box-shadow:0 8px 20px #d977002b;color:#241600}
+.agent-package-card.mtn-express .agent-package-meta b{background:#fff0a3;color:#7a3600}
+.agent-package-card.mtn-express .agent-package-meta span,.agent-package-card.mtn-express h2,.agent-package-card.mtn-express p,.agent-package-card.mtn-express>strong{color:#241600}
+.agent-package-card.mtn-express>button{background:#000;color:#ffdf32}
+.agent-package-card.mtn-express>button:hover{background:#171717}
+
+.help-library-item.help-accent-mtn,.admin-published-update.help-accent-mtn{border:1px solid #ffcb05;border-top:3px solid #ffcb05;box-shadow:0 8px 22px #ffcb0520}
+.help-library-item.help-accent-tigo,.admin-published-update.help-accent-tigo{border:1px solid #4b79d1;border-top:3px solid #4b79d1;box-shadow:0 8px 22px #3157a51e}
+.help-library-item.help-accent-telecel,.admin-published-update.help-accent-telecel{border:1px solid #ed1c2e;border-top:3px solid #ed1c2e;box-shadow:0 8px 22px #ed1c2e1c}
