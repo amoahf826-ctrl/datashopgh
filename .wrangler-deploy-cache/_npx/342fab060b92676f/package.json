@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "wrangler": "^4.169.1"
+  },
+  "_npx": {
+    "packages": [
+      "wrangler@4.169.1"
+    ]
+  }
+}
