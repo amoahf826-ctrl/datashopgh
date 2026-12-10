@@ -332,8 +332,6 @@ Deno.serve(async (request: Request) => {
           try { confirmedStatus = await getHubnetOrderStatus(hubnetBase, hubnetToken!, providerTransactionReference!); }
           catch { confirmedStatus = null; }
           if (!confirmedStatus) {
-            await service.rpc("update_live_order_delivery", { p_reference: deliveryReference, p_delivery_status: "failed",
-              p_provider_transaction_id: providerTransactionReference });
             await service.rpc("update_live_order_delivery", { p_reference: deliveryReference, p_delivery_status: "unknown",
               p_provider_transaction_id: providerTransactionReference });
             return json(200, { success: true, ...order, delivery_status: "unknown", wallet_balance: order.wallet_balance,
@@ -368,12 +366,15 @@ Deno.serve(async (request: Request) => {
     }
 
     if (delivery.ok && accepted) {
+      const ambiguousStatus = activeProvider === "hubnet" ? "unknown" : "failed";
       await service.rpc("update_live_order_delivery", {
-        p_reference: deliveryReference, p_delivery_status: "failed",
+        p_reference: deliveryReference, p_delivery_status: ambiguousStatus,
         p_provider_transaction_id: providerTransactionReference,
       });
-      return json(200, { success: true, ...order, delivery_status: "failed", wallet_balance: order.wallet_balance,
-        message: "The provider accepted the request but returned no usable order reference or status. Your wallet debit remains pending administrator review." });
+      return json(200, { success: true, ...order, delivery_status: ambiguousStatus, wallet_balance: order.wallet_balance,
+        message: activeProvider === "hubnet"
+          ? "Hubnet accepted the request but did not return a final status. Your wallet debit remains; an administrator must reconcile the order before deciding on a refund."
+          : "The provider accepted the request but returned no usable order reference or status. Your wallet debit remains pending administrator review." });
     }
 
     if (delivery.status >= 400 && delivery.status < 500) {

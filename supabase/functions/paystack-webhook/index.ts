@@ -15,6 +15,45 @@ function normalizeDeliveryStatus(value: unknown): "delivered" | "failed" | "proc
   return null;
 }
 
+function extractHubnetDeliveryStatus(payload: any): "delivered" | "failed" | "processing" | null {
+  const queue = [{ value: payload, allowStatus: false }];
+  const seen = new Set<object>();
+  while (queue.length) {
+    const { value, allowStatus } = queue.shift()!;
+    if (!value || typeof value !== "object" || seen.has(value)) continue;
+    seen.add(value);
+    for (const key of ["delivery_status", "deliveryStatus", "order_status", "orderStatus"]) {
+      const status = normalizeDeliveryStatus(value[key]);
+      if (status) return status;
+    }
+    if (allowStatus) {
+      const status = normalizeDeliveryStatus(value.status);
+      if (status) return status;
+    }
+    for (const key of ["response", "data", "transaction", "order", "result", "details"]) {
+      if (value[key] && typeof value[key] === "object") {
+        queue.push({ value: value[key], allowStatus: key !== "response" });
+      }
+    }
+  }
+  return null;
+}
+
+async function getHubnetOrderStatus(base: string, token: string, reference: string) {
+  const url = new URL(`${base}/live/api/context/business/transaction/check-transaction-status`);
+  url.searchParams.set("reference", reference);
+  const authHeader = /^Bearer\s+/i.test(token) ? token : `Bearer ${token}`;
+  const statusResponse = await fetch(url, {
+    headers: { token: authHeader, Accept: "application/json" },
+    signal: AbortSignal.timeout(10000),
+  });
+  const payload = await statusResponse.json().catch(() => null);
+  const envelope = payload?.response ?? payload;
+  const confirmed = envelope?.status === true || envelope?.status === "success" ||
+    payload?.status === true || payload?.status === "success";
+  return statusResponse.ok && confirmed ? extractHubnetDeliveryStatus(payload) : null;
+}
+
 function hubnetExplicitlyRejected(payload: any): boolean {
   const envelope = payload?.response ?? payload;
   const status = String(envelope?.status ?? payload?.status ?? "").trim().toLowerCase();
@@ -260,11 +299,12 @@ Deno.serve(async (request: Request) => {
   if (claimError) return response(500, { error: "Verified payment could not be reconciled." });
   if (!claim?.newly_paid) return response(200, { received: true, duplicate: true });
   const markPaidOrderFailed = async (reason: "ambiguous" | "rejected" | "invalid_plan", providerReference?: unknown) => {
-    await service.rpc("update_live_order_delivery", { p_reference: claim.delivery_reference, p_delivery_status: "failed",
+    const deliveryStatus = reason === "ambiguous" ? "unknown" : "failed";
+    await service.rpc("update_live_order_delivery", { p_reference: claim.delivery_reference, p_delivery_status: deliveryStatus,
       p_provider_transaction_id: typeof providerReference === "string" && providerReference.trim()
         ? providerReference.trim()
         : activeProvider === "hubnet" ? hubnetReference(claim.delivery_reference) : null });
-    console.warn("Paid order needs administrator review; no automatic refund was issued.", { orderId: claim.order_id, reason });
+    console.warn("Paid order needs administrator review; no automatic refund was issued.", { orderId: claim.order_id, reason, deliveryStatus });
   };
   await service.from("orders").update({ delivery_provider: activeProvider }).eq("id", claim.order_id);
   const size = String(claim.size ?? "").trim().match(/^(\d+(?:\.\d+)?)\s*(GB|MB)$/i);
@@ -309,6 +349,25 @@ Deno.serve(async (request: Request) => {
         .replace(/[<>\r\n]+/g, " ").trim().slice(0, 180);
       console.error(`${activeProvider} rejected paid delivery`, { reference: claim.delivery_reference, networkKey, httpStatus: delivery.status, reason });
       await markPaidOrderFailed("rejected", providerReference);
+    } else if (delivery.ok && accepted && providerStatus === "failed" && activeProvider === "hubnet") {
+      let confirmedStatus: "delivered" | "failed" | "processing" | null = null;
+      try {
+        confirmedStatus = await getHubnetOrderStatus(hubnetBase, hubnetToken!,
+          typeof providerReference === "string" && providerReference.trim()
+            ? providerReference.trim() : hubnetReference(claim.delivery_reference));
+      } catch { confirmedStatus = null; }
+      if (!confirmedStatus) {
+        await markPaidOrderFailed("ambiguous", providerReference);
+      } else if (confirmedStatus === "failed") {
+        await markPaidOrderFailed("rejected", providerReference);
+      } else {
+        await service.rpc("update_live_order_delivery", {
+          p_reference: claim.delivery_reference,
+          p_delivery_status: confirmedStatus,
+          p_provider_transaction_id: typeof providerReference === "string" && providerReference.trim()
+            ? providerReference.trim() : hubnetReference(claim.delivery_reference),
+        });
+      }
     } else if (delivery.ok && accepted && providerStatus === "failed") {
       await markPaidOrderFailed("rejected", providerReference);
     } else if (delivery.ok && accepted && providerReference && providerStatus) {
