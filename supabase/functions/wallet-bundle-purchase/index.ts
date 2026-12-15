@@ -122,7 +122,15 @@ Deno.serve(async (request: Request) => {
       if (bundlesError) return json(500, { error: "Could not load available plans." });
       const { data: activeNetworks, error: networksError } = await service.from("networks").select("id").eq("is_active", true);
       if (networksError) return json(500, { error: "Could not load available networks." });
+      const [{ data: activeCategories, error: categoriesError }, { data: activeSubcategories, error: subcategoriesError }] = await Promise.all([
+        service.from("bundle_categories").select("id,network,name").eq("is_active", true),
+        service.from("bundle_subcategories").select("category_id,name").eq("is_active", true),
+      ]);
+      if (categoriesError || subcategoriesError) return json(500, { error: "Could not confirm which bundle groups are available." });
       const allowedNetworks = new Set((activeNetworks ?? []).map((network) => network.id));
+      const categoryKey = (network: unknown, name: unknown) => `${String(network ?? "").trim().toLowerCase()}::${String(name ?? "").trim().toLowerCase()}`;
+      const activeCategoryIds = new Map((activeCategories ?? []).map((category) => [categoryKey(category.network, category.name), category.id]));
+      const activeSubcategoryKeys = new Set((activeSubcategories ?? []).map((subcategory) => `${subcategory.category_id}::${String(subcategory.name ?? "").trim().toLowerCase()}`));
       const { data: account } = await service.from("agent_accounts").select("agent_type").eq("user_id", accountUserId).maybeSingle();
       const [{ data: overridesData }, { data: generalData }, { data: agentGeneralData }, { data: agentPersonalData }, { data: storePrices }, { data: adminPrices }] = await Promise.all([
         service.from("super_agent_bundle_prices").select("bundle_id,override_price").eq("super_agent_id", accountUserId),
@@ -134,14 +142,20 @@ Deno.serve(async (request: Request) => {
       ]);
       const overrides: Record<string, number> = {};
       Object.assign(overrides, Object.fromEntries((generalData ?? []).map((row) => [row.item_key, Number(row.default_price)])));
-      Object.assign(overrides, Object.fromEntries((agentGeneralData ?? []).map((row) => [row.bundle_id, Number(row.default_price)])));
       if (account?.agent_type === "super_agent") {
         Object.assign(overrides, Object.fromEntries((overridesData ?? []).map((row) => [row.bundle_id, Number(row.override_price)])));
       }
+      Object.assign(overrides, Object.fromEntries((agentGeneralData ?? []).map((row) => [row.bundle_id, Number(row.default_price)])));
       Object.assign(overrides, Object.fromEntries((agentPersonalData ?? []).map((row) => [row.bundle_id, Number(row.price)])));
       const ownStore = Object.fromEntries((storePrices ?? []).map((row) => [row.bundle_id, Number(row.customer_price)]));
       const adminStore = Object.fromEntries((adminPrices ?? []).map((row) => [row.bundle_id, Number(row.customer_price)]));
-      return json(200, { success: true, currency: "GHS", plans: (bundles ?? []).filter((plan) => allowedNetworks.has(plan.network)).map((plan) => ({ id: plan.id, network: plan.network, category: plan.category, subcategory: plan.subcategory, size: plan.size, validity: plan.validity, price: ownStore[plan.id] ?? adminStore[plan.id] ?? Number(plan.price), wallet_cost: overrides[plan.id] ?? Number(plan.price) })) });
+      return json(200, { success: true, currency: "GHS", plans: (bundles ?? []).filter((plan) => {
+        if (!allowedNetworks.has(plan.network)) return false;
+        const categoryId = activeCategoryIds.get(categoryKey(plan.network, plan.category));
+        if (!categoryId) return false;
+        const subcategory = String(plan.subcategory ?? "").trim() || String(plan.network);
+        return activeSubcategoryKeys.has(`${categoryId}::${subcategory.toLowerCase()}`);
+      }).map((plan) => ({ id: plan.id, network: plan.network, category: plan.category, subcategory: plan.subcategory, size: plan.size, validity: plan.validity, price: ownStore[plan.id] ?? adminStore[plan.id] ?? Number(plan.price), wallet_cost: overrides[plan.id] ?? Number(plan.price) })) });
     }
     if (params.get("action") === "status") {
       const reference = params.get("reference")?.trim() ?? "";
