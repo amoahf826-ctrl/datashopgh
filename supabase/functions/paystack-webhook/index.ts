@@ -129,7 +129,15 @@ Deno.serve(async (request: Request) => {
           .select("paystack_transfer_status").eq("paystack_transfer_reference", reference).maybeSingle();
         if (current?.paystack_transfer_status === "success") return response(200, { received: true, ignored: true });
       }
-      Object.assign(update, { status: "processing" });
+      // A final Paystack failure or reversal releases the agent's reserved
+      // profit so it becomes available for a new cashout request.
+      Object.assign(update, status === "failed" || status === "reversed"
+        ? {
+          status: "rejected",
+          admin_note: `Paystack transfer ${status}; the reserved profit is available again.`,
+          processed_at: new Date().toISOString(),
+        }
+        : { status: "processing" });
     }
     const { error } = await service.from("agent_cashout_requests").update(update).eq("paystack_transfer_reference", reference);
     if (error) return response(500, { error: "Could not save the agent cashout transfer status." });

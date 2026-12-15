@@ -14,14 +14,30 @@ function readSecret(legacy: string, collection: string): string | undefined {
 }
 
 async function paystack(path: string, secret: string, method: "GET" | "POST", body?: Record<string, unknown>) {
-  const result = await fetch(`https://api.paystack.co${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${secret}`, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(20000),
-  });
-  const data = await result.json().catch(() => null);
-  return { ok: result.ok && data?.status === true, data, message: typeof data?.message === "string" ? data.message : "Paystack transfer request failed." };
+  try {
+    const result = await fetch(`https://api.paystack.co${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${secret}`, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(20000),
+    });
+    const data = await result.json().catch(() => null);
+    return { ok: result.ok && data?.status === true, status: result.status, data, message: typeof data?.message === "string" ? data.message : "Paystack transfer request failed." };
+  } catch (error) {
+    return { ok: false, status: 0, data: null, message: error instanceof Error ? error.message : "Paystack transfer request could not be confirmed." };
+  }
+}
+
+async function releaseFailedCashout(service: any, requestId: string, message: string) {
+  const now = new Date().toISOString();
+  return await service.from("agent_cashout_requests").update({
+    status: "rejected",
+    paystack_transfer_status: "failed",
+    paystack_error: message.slice(0, 500),
+    admin_note: `Paystack payout failed; reserved profit released. ${message}`.slice(0, 500),
+    processed_at: now,
+    updated_at: now,
+  }).eq("id", requestId);
 }
 
 Deno.serve(async (request: Request) => {
@@ -108,7 +124,7 @@ Deno.serve(async (request: Request) => {
     });
     recipientCode = String(recipient.data?.data?.recipient_code ?? "");
     if (!recipient.ok || !recipientCode) {
-      await service.from("agent_cashout_requests").update({ paystack_transfer_status: "failed", paystack_error: recipient.message, updated_at: new Date().toISOString() }).eq("id", body.request_id);
+      await releaseFailedCashout(service, body.request_id, `Paystack could not register the agent's MoMo account: ${recipient.message}`);
       return reply(502, { error: `Paystack could not register the agent's MoMo account: ${recipient.message}` });
     }
     const { error: recipientSaveError } = await service.from("agent_cashout_requests").update({ paystack_recipient_code: recipientCode, updated_at: new Date().toISOString() }).eq("id", body.request_id);
@@ -123,7 +139,41 @@ Deno.serve(async (request: Request) => {
     reason: `CheapDataBundle agent profit cashout ${String(cashout.id).slice(0, 8)}`,
   });
   if (!transfer.ok) {
-    await service.from("agent_cashout_requests").update({ paystack_transfer_status: "failed", paystack_error: transfer.message, updated_at: new Date().toISOString() }).eq("id", body.request_id);
+    if (transfer.status > 0 && transfer.status < 500) {
+      await releaseFailedCashout(service, body.request_id, transfer.message);
+    } else {
+      // Network errors and server errors can happen after Paystack accepted
+      // a transfer. Verify its reference before releasing the reservation.
+      const verification = await paystack(`/transfer/verify/${encodeURIComponent(String(cashout.reference))}`, paystackSecret, "GET");
+      const verifiedTransfer = verification.data?.data ?? {};
+      const verifiedStatus = String(verifiedTransfer.status ?? "").toLowerCase();
+      const matches = verifiedTransfer.reference === cashout.reference
+        && verifiedTransfer.currency === "GHS"
+        && verifiedTransfer.amount === amountPesewas;
+      if (verification.ok && matches && ["failed", "reversed"].includes(verifiedStatus)) {
+        await releaseFailedCashout(service, body.request_id, `Paystack verified transfer ${verifiedStatus}. ${transfer.message}`);
+      } else if (verification.ok && matches && verifiedStatus === "success") {
+        const { error: saveError } = await service.from("agent_cashout_requests").update({
+          paystack_recipient_code: recipientCode,
+          paystack_transfer_status: "success",
+          paystack_error: null,
+          status: "paid",
+          payout_reference: cashout.reference,
+          processed_by: userData.user.id,
+          processed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }).eq("id", body.request_id);
+        if (saveError) return reply(500, { error: "Paystack completed the payout, but its status could not be saved. Refresh the cashout queue." });
+        return reply(200, { success: true, request_id: cashout.id, transfer_status: "success", message: "Paystack confirmed the MoMo payout." });
+      } else {
+        await service.from("agent_cashout_requests").update({
+          paystack_transfer_status: "queued",
+          paystack_error: `Transfer result is not final; Paystack verification will be retried. ${transfer.message}`.slice(0, 500),
+          updated_at: new Date().toISOString(),
+        }).eq("id", body.request_id);
+        return reply(502, { error: "Paystack has not returned a final transfer result. The amount remains reserved until verification confirms whether it failed or succeeded." });
+      }
+    }
     return reply(502, { error: `Paystack could not send this payout: ${transfer.message}` });
   }
   const transferData = transfer.data?.data ?? {};
