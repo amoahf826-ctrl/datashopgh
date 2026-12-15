@@ -124,17 +124,21 @@ Deno.serve(async (request: Request) => {
       if (networksError) return json(500, { error: "Could not load available networks." });
       const allowedNetworks = new Set((activeNetworks ?? []).map((network) => network.id));
       const { data: account } = await service.from("agent_accounts").select("agent_type").eq("user_id", accountUserId).maybeSingle();
-      const [{ data: overridesData }, { data: generalData }, { data: storePrices }, { data: adminPrices }] = await Promise.all([
+      const [{ data: overridesData }, { data: generalData }, { data: agentGeneralData }, { data: agentPersonalData }, { data: storePrices }, { data: adminPrices }] = await Promise.all([
         service.from("super_agent_bundle_prices").select("bundle_id,override_price").eq("super_agent_id", accountUserId),
         service.from("super_agent_general_prices").select("item_key,default_price").eq("price_type", "bundle"),
+        service.from("agent_general_bundle_prices").select("bundle_id,default_price"),
+        service.from("agent_bundle_prices").select("bundle_id,price").eq("agent_id", accountUserId),
         service.from("agent_storefront_bundle_prices").select("bundle_id,customer_price").eq("agent_id", accountUserId),
         service.from("agent_customer_bundle_prices").select("bundle_id,customer_price").eq("agent_id", accountUserId),
       ]);
       const overrides: Record<string, number> = {};
+      Object.assign(overrides, Object.fromEntries((generalData ?? []).map((row) => [row.item_key, Number(row.default_price)])));
+      Object.assign(overrides, Object.fromEntries((agentGeneralData ?? []).map((row) => [row.bundle_id, Number(row.default_price)])));
       if (account?.agent_type === "super_agent") {
-        Object.assign(overrides, Object.fromEntries((generalData ?? []).map((row) => [row.item_key, Number(row.default_price)])));
         Object.assign(overrides, Object.fromEntries((overridesData ?? []).map((row) => [row.bundle_id, Number(row.override_price)])));
       }
+      Object.assign(overrides, Object.fromEntries((agentPersonalData ?? []).map((row) => [row.bundle_id, Number(row.price)])));
       const ownStore = Object.fromEntries((storePrices ?? []).map((row) => [row.bundle_id, Number(row.customer_price)]));
       const adminStore = Object.fromEntries((adminPrices ?? []).map((row) => [row.bundle_id, Number(row.customer_price)]));
       return json(200, { success: true, currency: "GHS", plans: (bundles ?? []).filter((plan) => allowedNetworks.has(plan.network)).map((plan) => ({ id: plan.id, network: plan.network, category: plan.category, subcategory: plan.subcategory, size: plan.size, validity: plan.validity, price: ownStore[plan.id] ?? adminStore[plan.id] ?? Number(plan.price), wallet_cost: overrides[plan.id] ?? Number(plan.price) })) });
