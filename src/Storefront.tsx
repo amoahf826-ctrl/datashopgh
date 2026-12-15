@@ -26,7 +26,29 @@ type LatestPublicOrder={network:string;bundle:string;delivery_status:string;crea
 function formatPublicOrderDateTime(value:string){const date=new Date(value);if(Number.isNaN(date.getTime()))return'—';const day=date.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'});const time=date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true});return`${day}. ${time}`}
 function useLatestPublicOrder(client:SupabaseClient|null,enabled=true){
  const [latest,setLatest]=useState<LatestPublicOrder|null>(null);
- useEffect(()=>{if(!client||!enabled){setLatest(null);return}let active=true;const load=async()=>{try{const {data,error}=await client.rpc('get_latest_public_delivered_order');if(active&&!error){const row=Array.isArray(data)?data[0]:data;setLatest(row??null)}}catch{}};void load();const timer=window.setInterval(()=>void load(),60000);return()=>{active=false;window.clearInterval(timer)}},[client,enabled]);
+ useEffect(()=>{
+  if(!client||!enabled){setLatest(null);return}
+  let active=true;let inFlight=false;
+  const load=async()=>{
+   if(inFlight)return;
+   inFlight=true;
+   try{
+    const {data,error}=await client.rpc('get_latest_public_delivered_order');
+    if(!active)return;
+    if(error){setLatest(null);return}
+    const row=Array.isArray(data)?data[0]:data;
+    setLatest(row??null);
+   }catch{
+    if(active)setLatest(null);
+   }finally{inFlight=false}
+  };
+  const refreshWhenVisible=()=>{if(document.visibilityState==='visible')void load()};
+  void load();
+  const timer=window.setInterval(refreshWhenVisible,15000);
+  document.addEventListener('visibilitychange',refreshWhenVisible);
+  window.addEventListener('focus',refreshWhenVisible);
+  return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',refreshWhenVisible);window.removeEventListener('focus',refreshWhenVisible)}
+ },[client,enabled]);
  return latest;
 }
 const airtimeNetworks=[{id:'MTN',label:'MTN Airtime',css:'mtn'},{id:'AT',label:'Tigo Airtime',css:'at'},{id:'Telecel',label:'Telecel Airtime',css:'telecel'}] as const;
@@ -104,7 +126,7 @@ export function AgentBuyDataPanel({bundles,balance,loading,onBack,showBack=true,
  }),[bundles,category]);
  return <section className={`agent-buy-shop${customerMode?' customer-buy-panel':''}`}>
   <div className="agent-buy-title"><div><span>{customerMode?'CUSTOMER DASHBOARD':'AGENT WORKSPACE'}</span><h1>Buy Data Bundles</h1></div>{showBack&&<button className="site-back-button" onClick={onBack}><ArrowLeft size={16}/> Back to Dashboard</button>}</div>
-   {!customerMode&&<><div className="agent-latest-order public-latest-order">{latestPublicOrder?<><b>Latest {latestPublicOrder.network} Order Update</b><span>{latestPublicOrder.bundle} Placed {formatPublicOrderDateTime(latestPublicOrder.created_at)}</span><small>Delivered {latestPublicOrder.delivery_updated_at?formatPublicOrderDateTime(latestPublicOrder.delivery_updated_at):'time unavailable'}</small></>:<><b>Latest order update</b><span>Order update will appear here after a delivery is completed.</span></>}</div>
+   {!customerMode&&<><div className="agent-latest-order public-latest-order agent-buy-latest-order">{latestPublicOrder?<><b>Latest {latestPublicOrder.network} Order Update</b><span>{latestPublicOrder.bundle} Placed {formatPublicOrderDateTime(latestPublicOrder.created_at)}</span><small>Delivered {latestPublicOrder.delivery_updated_at?formatPublicOrderDateTime(latestPublicOrder.delivery_updated_at):'time unavailable'}</small></>:<><b>Latest order update</b><span>Order update will appear here after a delivery is completed.</span></>}</div>
   <div className="agent-wallet-strip"><span>Wallet Balance</span><strong>{currency(balance)}</strong></div></>}
   <div className="agent-buy-modes" role="tablist" aria-label="Order mode"><button className={mode==='single'?'active':''} onClick={()=>setMode('single')}><UserPlus size={16}/> Single Order</button><button className={mode==='bulk'?'active':''} onClick={()=>setMode('bulk')}><Users size={16}/> Bulk Orders</button><button className={mode==='excel'?'active':''} onClick={()=>setMode('excel')}><FileSpreadsheet size={16}/> Excel Upload</button></div>
   <nav className="agent-network-tabs" aria-label="Bundle category">{tabs.map(([id,label,color])=><button key={id} className={`network-tab-${color} ${category===id?'active':''}`} onClick={()=>{setCategory(id);}}>{label}</button>)}</nav>
