@@ -328,6 +328,13 @@
 .agent-latest-order b{font:750 14px Manrope,sans-serif}
 .agent-latest-order span{font-size:12px}
 .agent-latest-order small{font-size:11px;color:#24734a}
+.public-latest-order{display:flex;align-items:center;gap:12px;margin:12px 0 16px;padding:13px 16px;border-radius:16px;min-height:74px}
+.public-latest-order>div{display:grid;gap:3px;min-width:0}
+.public-latest-order b{font-size:15px}
+.public-latest-order span:not(.latest-order-check){font-size:13px;overflow-wrap:anywhere}
+.public-latest-order small{font-size:12px}
+.latest-order-check{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;background:#10b981;color:#fff}
+.latest-order-check span{font-size:23px;font-weight:800;line-height:1}
 .agent-wallet-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:19px;padding:16px 19px;border:1px solid #bdd5ff;border-radius:10px;background:#f0f6ff;color:#1745a0;font-size:14px}
 .agent-wallet-strip strong{font:850 25px Manrope,sans-serif}
 .agent-buy-modes{display:flex;gap:10px;margin:0 0 18px}

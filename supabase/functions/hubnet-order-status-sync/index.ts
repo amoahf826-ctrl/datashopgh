@@ -93,7 +93,9 @@ Deno.serve(async (request: Request) => {
   let ordersQuery = service.from("orders")
     .select("id,delivery_reference,payment_reference,delivery_status,provider_transaction_id,last_provider_status_checked_at")
     .eq("is_demo", false).eq("payment_status", "successful").eq("delivery_provider", "hubnet")
-    .in("delivery_status", ["queued", "processing", "unknown"])
+    // Recheck failed Hubnet orders too: a transient or stale provider response
+    // may have marked them failed while Hubnet still has them processing.
+    .in("delivery_status", ["queued", "processing", "unknown", "failed"])
     .order("last_provider_status_checked_at", { ascending: true, nullsFirst: true }).limit(40);
   if (!cronAuthorized && profile?.role !== "admin") {
     if (!userId) return json(401, { error: "Your session expired. Sign in again." });
