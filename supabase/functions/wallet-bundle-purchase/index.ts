@@ -212,7 +212,13 @@ Deno.serve(async (request: Request) => {
     if (rateError) return json(503, { error: "Number verification is temporarily unavailable. No wallet debit was made." });
     if (allowed !== true) return json(429, { error: "Too many number checks. Please wait a few minutes and try again. No wallet debit was made." });
     const numberCheck = await verifyConfiguredNumber(service, body.recipient_phone, String(configuredPlan.network));
-    if ("error" in numberCheck) return json(502, { error: `${numberCheck.error} No wallet debit was made.` });
+    if ("error" in numberCheck) {
+      console.error("wallet-bundle-purchase: number verification unavailable", {
+        provider: numberCheck.provider ?? null,
+        reason: numberCheck.reason ?? "unspecified",
+      });
+      return json(502, { error: `${numberCheck.error} No wallet debit was made.` });
+    }
     if (numberCheck.status !== "verified") {
       const reason = numberCheck.status === "unverified"
         ? "Phone Number is Not Verified. You can't buy Data Now.Check again Next Week untill your Number is Verified."

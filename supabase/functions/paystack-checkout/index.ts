@@ -100,7 +100,10 @@ Deno.serve(async (request: Request) => {
     if (verificationAllowed !== true) return json(429, { error: "Too many number checks. Please wait a few minutes and try again. No payment was started." });
     const numberCheck = await verifyConfiguredNumber(service, body.recipient_phone, String(bundle.network));
     if ("error" in numberCheck) {
-      console.error("paystack-checkout: number verification unavailable", { provider: "provider" in numberCheck ? numberCheck.provider : null });
+      console.error("paystack-checkout: number verification unavailable", {
+        provider: numberCheck.provider ?? null,
+        reason: numberCheck.reason ?? "unspecified",
+      });
       return json(502, { error: `${numberCheck.error} No payment was started.` });
     }
     if (numberCheck.status !== "verified") {
