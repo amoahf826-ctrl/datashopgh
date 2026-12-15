@@ -115,7 +115,12 @@ export function AgentBuyDataPanel({bundles,balance,loading,onBack,showBack=true,
  const fetchedLatestPublicOrder=useLatestPublicOrder(client,providedLatestPublicOrder===undefined);const latestPublicOrder=providedLatestPublicOrder===undefined?fetchedLatestPublicOrder:providedLatestPublicOrder;
 
  const mtnXpressBundle=bundles.find(bundle=>bundle.network==='MTN'&&/(?:xpress|express)/i.test(`${bundle.category??''} ${bundle.subcategory??''} ${bundle.size}`));const mtnXpressLabel=mtnXpressBundle?.subcategory?.trim()||mtnXpressBundle?.category?.trim()||'MTN Express';
- const tabs=[['mtn','MTN','mtn'],['mtn-xpress',mtnXpressLabel,'mtn-express'],['at-bigtime','Tigo Big Time','at'],['at-data','AT iShare (Instant)','at'],['telecel','TELECEL','telecel']];
+ const subcategoryLabel=(predicate:(bundle:Bundle)=>boolean,fallback:string)=>bundles.find(predicate)?.subcategory?.trim()||fallback;
+ const mtnLabel=subcategoryLabel(bundle=>bundle.network==='MTN'&&!/(?:xpress|express)/i.test(`${bundle.category??''} ${bundle.subcategory??''} ${bundle.size}`),'MTN');
+ const bigTimeLabel=subcategoryLabel(bundle=>bundle.network==='AT'&&/big[\s-]?time/i.test(`${bundle.category??''} ${bundle.subcategory??''} ${bundle.size}`),'Tigo Big Time');
+ const atDataLabel=subcategoryLabel(bundle=>bundle.network==='AT'&&!/big[\s-]?time/i.test(`${bundle.category??''} ${bundle.subcategory??''} ${bundle.size}`)&&(/i[\s-]?share/i.test(`${bundle.category??''} ${bundle.subcategory??''} ${bundle.size}`)||(!bundle.category&&!bundle.subcategory)),'AT iShare (Instant)');
+ const telecelLabel=subcategoryLabel(bundle=>bundle.network==='Telecel','TELECEL');
+ const tabs=[['mtn',mtnLabel,'mtn'],['mtn-xpress',mtnXpressLabel,'mtn-express'],['at-bigtime',bigTimeLabel,'at'],['at-data',atDataLabel,'at'],['telecel',telecelLabel,'telecel']];
  const categoryBundles=useMemo(()=>bundles.filter(bundle=>{
   const details=`${bundle.category??''} ${bundle.subcategory??''} ${bundle.size}`.toLowerCase();
   if(category==='at-bigtime')return bundle.network==='AT'&&/big[\s-]?time/.test(details);

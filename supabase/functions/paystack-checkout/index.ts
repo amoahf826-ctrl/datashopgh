@@ -93,11 +93,18 @@ Deno.serve(async (request: Request) => {
     const { data: verificationAllowed, error: verificationRateError } = await service.rpc("consume_public_number_verification_rate_limit", {
       p_rate_key: verificationRateKey, p_limit: 10,
     });
-    if (verificationRateError) return json(503, { error: "Number verification is temporarily unavailable. No payment was started." });
+    if (verificationRateError) {
+      console.error("paystack-checkout: verification rate-limit check failed", { code: verificationRateError.code ?? null });
+      return json(503, { error: "Number verification is temporarily unavailable. No payment was started." });
+    }
     if (verificationAllowed !== true) return json(429, { error: "Too many number checks. Please wait a few minutes and try again. No payment was started." });
     const numberCheck = await verifyConfiguredNumber(service, body.recipient_phone, String(bundle.network));
-    if ("error" in numberCheck) return json(502, { error: `${numberCheck.error} No payment was started.` });
+    if ("error" in numberCheck) {
+      console.error("paystack-checkout: number verification unavailable", { provider: "provider" in numberCheck ? numberCheck.provider : null });
+      return json(502, { error: `${numberCheck.error} No payment was started.` });
+    }
     if (numberCheck.status !== "verified") {
+      console.warn("paystack-checkout: number verification did not pass", { provider: "provider" in numberCheck ? numberCheck.provider : null, status: numberCheck.status });
       const reason = numberCheck.status === "unverified"
         ? "Phone Number is Not Verified. You can't buy Data Now.Check again Next Week untill your Number is Verified."
         : numberCheck.status === "queued"
@@ -124,14 +131,20 @@ Deno.serve(async (request: Request) => {
       p_client_ip: request.headers.get("cf-connecting-ip") ?? request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0] ?? "",
     });
   const { data: order, error: orderError } = created;
-  if (orderError || !order) return json(400, { error: orderError?.message ?? "Could not create the order." });
+  if (orderError || !order) {
+    console.error("paystack-checkout: order creation failed", { code: orderError?.code ?? null });
+    return json(400, { error: "Could not prepare the order. No payment was taken." });
+  }
   if (order.rate_limited === true) return json(429, { error: "Too many checkout attempts. Wait a few minutes and try again." });
   if (order.checkout_url) return json(200, { success: true, order_id: order.id, authorization_url: order.checkout_url,
     reference: order.payment_reference, amount: Number(order.price), currency: "GHS" });
 
   const { data: feeSetting, error: feeSettingError } = await service.from("platform_settings")
     .select("value").eq("key", "paystack_fee_recovery").maybeSingle();
-  if (feeSettingError) return json(503, { error: "Could not load the Paystack fee configuration. Please retry shortly." });
+  if (feeSettingError) {
+    console.error("paystack-checkout: fee configuration read failed", { code: feeSettingError.code ?? null });
+    return json(503, { error: "Could not load the Paystack fee configuration. Please retry shortly." });
+  }
   const feeEnabled = feeSetting?.value?.enabled === true;
   const ratePercent = feeEnabled ? Number(feeSetting?.value?.rate_percent) : 0;
   if (!Number.isFinite(ratePercent) || ratePercent < 0 || ratePercent > 10) {
@@ -152,7 +165,10 @@ Deno.serve(async (request: Request) => {
   const { error: prepareError } = await service.rpc("prepare_paystack_order_charge", {
     p_order_id: order.id, p_fee_amount: feeAmount, p_charge_amount: chargeAmount,
   });
-  if (prepareError) return json(409, { error: "The order fee quote changed or checkout is no longer pending. Start again." });
+  if (prepareError) {
+    console.error("paystack-checkout: order charge preparation failed", { code: prepareError.code ?? null });
+    return json(409, { error: "The order fee quote changed or checkout is no longer pending. Start again." });
+  }
 
   try {
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -166,15 +182,24 @@ Deno.serve(async (request: Request) => {
     });
     const result = await response.json().catch(() => null);
     if (!response.ok || result?.status !== true || typeof result?.data?.authorization_url !== "string") {
+      console.error("paystack-checkout: Paystack initialization rejected", {
+        httpStatus: response.status,
+        accepted: result?.status === true,
+        authorizationUrlReturned: typeof result?.data?.authorization_url === "string",
+      });
       return json(502, { error: "Paystack could not start checkout. No payment was taken." });
     }
     const { error: saveError } = await service.rpc("save_live_checkout_url", {
       p_order_id: order.id, p_url: result.data.authorization_url, p_fee_amount: feeAmount, p_charge_amount: chargeAmount,
     });
-    if (saveError) return json(502, { error: "Checkout started but could not be saved. Contact support before retrying." });
+    if (saveError) {
+      console.error("paystack-checkout: checkout URL save failed", { code: saveError.code ?? null });
+      return json(502, { error: "Checkout started but could not be saved. Contact support before retrying." });
+    }
     return json(200, { success: true, order_id: order.id, authorization_url: result.data.authorization_url, reference: order.payment_reference,
       amount: Number(order.price), fee_amount: feeAmount, charge_amount: chargeAmount, currency: "GHS" });
-  } catch {
+  } catch (error) {
+    console.error("paystack-checkout: Paystack request failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
     return json(502, { error: "Could not reach Paystack. No payment was taken." });
   }
 });

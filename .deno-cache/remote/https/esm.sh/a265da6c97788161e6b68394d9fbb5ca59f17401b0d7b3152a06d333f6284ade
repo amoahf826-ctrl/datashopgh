@@ -1,0 +1,31 @@
+export default class LongPoll {
+    constructor(endPoint: any, protocols: any);
+    authToken: string | undefined;
+    endPoint: any;
+    token: any;
+    skipHeartbeat: boolean;
+    reqs: Set<any>;
+    awaitingBatchAck: boolean;
+    currentBatch: any[] | null;
+    currentBatchTimer: NodeJS.Timeout | null;
+    batchBuffer: any[];
+    onopen: () => void;
+    onerror: () => void;
+    onmessage: () => void;
+    onclose: () => void;
+    pollEndpoint: any;
+    readyState: 0;
+    normalizeEndpoint(endPoint: any): any;
+    endpointURL(): any;
+    closeAndRetry(code: any, reason: any, wasClean: any): void;
+    ontimeout(): void;
+    isActive(): boolean;
+    poll(): void;
+    send(body: any): void;
+    batchSend(messages: any, offset?: number): void;
+    close(code: any, reason: any, wasClean: any): void;
+    ajax(method: any, headers: any, body: any, onCallerTimeout: any, callback: any): void;
+}
+//# sourceMappingURL=longpoll.d.ts.map
+
+// denoCacheMetadata={"headers":{"cache-control":"public, max-age=31536000, immutable","age":"5996558","content-length":"939","cf-ray":"a6a89642ab842d3a-ACC","server":"cloudflare","accept-ranges":"bytes","date":"Tue, 15 Dec 2026 21:36:59 GMT","content-type":"application/typescript; charset=utf-8","access-control-allow-origin":"*","last-modified":"Wed, 15 Jul 2026 23:50:30 GMT","cf-cache-status":"HIT"},"url":"https://esm.sh/@supabase/phoenix@0.4.5/priv/static/types/longpoll.d.ts","time":1797370618}

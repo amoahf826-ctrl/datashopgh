@@ -44,6 +44,7 @@ export async function verifyConfiguredNumber(service: any, phone: string, networ
       if ((response.ok || response.status === 400) && ['unverified', 'not_verified'].includes(status)) return { status: 'unverified', provider };
       if ((response.ok || response.status === 400) && ['invalid', 'queued'].includes(status)) return { status: status as 'invalid' | 'queued', provider };
       if (response.status === 400 && payload?.success === false) return { status: 'invalid', provider };
+      console.error('DataHub number verification returned an unrecognized response', { httpStatus: response.status, verificationStatus: status || null });
       return { error: 'Number verification is temporarily unavailable. Please try again.' };
     }
 
@@ -61,9 +62,13 @@ export async function verifyConfiguredNumber(service: any, phone: string, networ
     const status = String(data?.verification_status ?? data?.status ?? '').toLowerCase();
     const ok = envelope?.status === true || envelope?.status === 'success' || payload?.status === true || payload?.status === 'success';
     if (providerSaysUnverified(payload) || status === 'unverified' || status === 'not_verified') return { status: 'unverified', provider };
-    if (!response.ok || !ok || !['verified', 'unverified', 'queued', 'invalid'].includes(status)) return { error: 'Number verification is temporarily unavailable. Please try again.' };
+    if (!response.ok || !ok || !['verified', 'unverified', 'queued', 'invalid'].includes(status)) {
+      console.error('Hubnet number verification returned an unrecognized response', { httpStatus: response.status, accepted: ok, verificationStatus: status || null });
+      return { error: 'Number verification is temporarily unavailable. Please try again.' };
+    }
     return { status: status as VerificationStatus, provider };
-  } catch {
+  } catch (error) {
+    console.error('Number verification request failed', { provider, errorName: error instanceof Error ? error.name : 'UnknownError' });
     return { error: 'Number verification is temporarily unavailable. Please try again.' };
   }
 }

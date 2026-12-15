@@ -1,0 +1,64 @@
+import type RealtimeChannel from './RealtimeChannel.d.ts';
+export type Presence<T extends {
+    [key: string]: any;
+} = {}> = {
+    presence_ref: string;
+} & T;
+export type RealtimePresenceState<T extends {
+    [key: string]: any;
+} = {}> = {
+    [key: string]: Presence<T>[];
+};
+export type RealtimePresenceJoinPayload<T extends {
+    [key: string]: any;
+}> = {
+    event: `${REALTIME_PRESENCE_LISTEN_EVENTS.JOIN}`;
+    key: string;
+    currentPresences: Presence<T>[];
+    newPresences: Presence<T>[];
+};
+export type RealtimePresenceLeavePayload<T extends {
+    [key: string]: any;
+}> = {
+    event: `${REALTIME_PRESENCE_LISTEN_EVENTS.LEAVE}`;
+    key: string;
+    currentPresences: Presence<T>[];
+    leftPresences: Presence<T>[];
+};
+export declare enum REALTIME_PRESENCE_LISTEN_EVENTS {
+    SYNC = "sync",
+    JOIN = "join",
+    LEAVE = "leave"
+}
+export type RealtimePresenceOptions = {
+    events?: {
+        state: string;
+        diff: string;
+    };
+};
+export default class RealtimePresence {
+    channel: RealtimeChannel;
+    get state(): RealtimePresenceState;
+    private presenceAdapter;
+    /**
+     * Creates a Presence helper that keeps the local presence state in sync with the server.
+     *
+     * @param channel - The realtime channel to bind to.
+     * @param opts - Optional custom event names, e.g. `{ events: { state: 'state', diff: 'diff' } }`.
+     *
+     * @category Realtime
+     *
+     * @example Example for a presence channel
+     * ```ts
+     * const presence = new RealtimePresence(channel)
+     *
+     * channel.on('presence', ({ event, key }) => {
+     *   console.log(`Presence ${event} on ${key}`)
+     * })
+     * ```
+     */
+    constructor(channel: RealtimeChannel, opts?: RealtimePresenceOptions);
+}
+//# sourceMappingURL=RealtimePresence.d.ts.map
+
+// denoCacheMetadata={"headers":{"content-encoding":"br","accept-ranges":"bytes","cf-cache-status":"HIT","cache-control":"public, max-age=31536000, immutable","last-modified":"Tue, 15 Dec 2026 12:44:47 GMT","cf-ray":"a6a8963f1c082d3a-ACC","date":"Tue, 15 Dec 2026 21:36:58 GMT","vary":"Accept-Encoding","content-type":"application/typescript; charset=utf-8","server":"cloudflare","content-length":"797","access-control-allow-origin":"*"},"url":"https://esm.sh/@supabase/realtime-js@2.120.1/dist/module/RealtimePresence.d.ts","time":1797370618}

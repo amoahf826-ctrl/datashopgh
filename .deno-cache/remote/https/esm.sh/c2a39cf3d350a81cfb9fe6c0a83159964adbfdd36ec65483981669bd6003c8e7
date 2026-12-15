@@ -1,0 +1,7 @@
+export type { Socket, SocketOptions, SocketState, SocketOnOpen, SocketOnError, SocketOnMessage, SocketOnClose, SocketStateChangeCallbacks, Channel, ChannelState, ChannelEvent, ChannelBindingCallback, ChannelFilterBindings, ChannelOnMessage, ChannelOnErrorCallback, PresenceState, Message, Params, Transport, Timer, Vsn, Encode, Decode, HeartbeatCallback, HeartbeatStatus, } from 'https://esm.sh/@supabase/phoenix@0.4.5/priv/static/types/index.d.ts';
+import type { Channel, PresenceState } from 'https://esm.sh/@supabase/phoenix@0.4.5/priv/static/types/index.d.ts';
+export type Push = ReturnType<Channel['push']>;
+export type PresenceStates = Record<string, PresenceState>;
+//# sourceMappingURL=types.d.ts.map
+
+// denoCacheMetadata={"headers":{"server":"cloudflare","content-type":"application/typescript; charset=utf-8","cache-control":"public, max-age=31536000, immutable","cf-ray":"a6a89641080d2d3a-ACC","access-control-allow-origin":"*","cf-cache-status":"HIT","last-modified":"Tue, 15 Dec 2026 12:44:47 GMT","content-length":"709","accept-ranges":"bytes","date":"Tue, 15 Dec 2026 21:36:59 GMT"},"url":"https://esm.sh/@supabase/realtime-js@2.120.1/dist/module/phoenix/types.d.ts","time":1797370618}
