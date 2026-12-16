@@ -68,7 +68,7 @@ Active agents and super agents can create a provider API key from Agent Dashboar
 
 ## Android and iOS store apps
 
-Capacitor Android and iOS projects are included. The app display name is **CheapDataBundle**, and both projects use the existing application ID `com.wittytechnologies.datashopgh` to keep future updates tied to the same store listing. Native launcher icons use the CheapDataBundle logo.
+Capacitor Android and iOS projects are included. The app display name is **CheapDataBundle**, and both native projects use the store application ID `com.cheapdatabundle.app`. Native launcher icons use the CheapDataBundle logo. Keep this ID unchanged for future updates to the same store listings.
 
 Prepare/sync the web build into either native project from Windows PowerShell:
 
