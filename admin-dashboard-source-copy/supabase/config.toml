@@ -1,0 +1,70 @@
+[functions.paystack-webhook]
+verify_jwt = false
+
+[functions.hubnet-webhook]
+verify_jwt = false
+
+[functions.datahub-webhook]
+verify_jwt = false
+
+[functions.datahub-order-status-sync]
+verify_jwt = false
+
+[functions.hubnet-order-status-sync]
+verify_jwt = false
+
+[functions.admin-link-datahub-order-reference]
+verify_jwt = false
+
+[functions.public-track-order]
+verify_jwt = false
+
+[functions.paystack-checkout]
+verify_jwt = false
+
+[functions.paystack-order-reconcile]
+verify_jwt = false
+
+[functions.afa-checkout]
+verify_jwt = false
+
+[functions.admin-paystack-agent-cashout]
+verify_jwt = false
+
+[functions.result-checker-api]
+verify_jwt = false
+
+[functions.storefront-number-verification]
+verify_jwt = false
+
+[functions.storefront-report-submit]
+verify_jwt = false
+
+[functions.admin-order-complaint-status-refresh]
+verify_jwt = false
+
+[functions.sms-phone-signup-otp]
+verify_jwt = false
+
+
+
+[functions.sms-password-recovery]
+verify_jwt = false
+
+[functions.agent-register]
+verify_jwt = false
+
+[functions.wallet-bundle-purchase]
+verify_jwt = false
+
+[functions.africastalking-ussd]
+verify_jwt = false
+
+[functions.admin-delete-account]
+verify_jwt = false
+
+[functions.admin-retry-unknown-datahub-wallet-order]
+verify_jwt = false
+
+[functions.bundle-order-recovery]
+verify_jwt = false

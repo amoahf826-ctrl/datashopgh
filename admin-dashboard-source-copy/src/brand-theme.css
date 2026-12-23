@@ -1,0 +1,325 @@
+:root {
+  --brand-black: #090909;
+  --brand-ink: #171717;
+  --brand-gold: #f5bd19;
+  --brand-gold-deep: #d99b00;
+  --brand-gold-soft: #fff5cc;
+  --brand-white: #fff;
+  --brand-paper: #fbf9f2;
+  --brand-line: #e9dfbf;
+}
+
+body { color: var(--brand-ink); background: var(--brand-paper); }
+.app-shell { background: var(--brand-paper); }
+
+/* Give the brand mark enough room to read at a glance. */
+.brand-logo { width: 56px; height: 56px; border-color: #d6a500; border-radius: 13px; }
+.dashboard-brand-logo { width: 58px; height: 58px; border-color: #d6a500; border-radius: 14px; }
+.shop-brand-icon { width: 56px; height: 56px; }
+.customer-storefront .shop-brand-icon.customer-brand-image { width: 58px; height: 58px; }
+.shop-brand-icon.customer-brand-image img { width: 100%; height: 100%; object-fit: cover; }
+.admin-brand-mark { width: 60px; height: 60px; }
+.agent-brand-mark img,.agent-dashboard-active .agent-brand-mark img { width: 50px; height: 50px; }
+
+/* The static HTML splash appears before the customer storefront can render. */
+.brand-launch { position: fixed; z-index: 2147483000; inset: 0; display: grid; place-content: center; justify-items: center; gap: 17px; padding: 24px; overflow: hidden; background: radial-gradient(ellipse at center,#211b0b 0%,#0b0b0b 48%,#050505 100%); color: #f5bd19; }
+.brand-launch img { display: block; width: min(68vw,300px); height: min(68vw,300px); object-fit: contain; border: 1px solid #bd8b00; border-radius: 22px; background: #050505; box-shadow: 0 0 0 7px #f5bd1914,0 22px 80px #000b; animation: brand-launch-appear .55s ease-out both; }
+.brand-launch span { font: 750 13px Manrope,sans-serif; letter-spacing: .08em; color: #fff4c7; }
+.brand-launch i { width: 100px; height: 3px; overflow: hidden; border-radius: 4px; background: #ffffff24; }
+.brand-launch i::after { display: block; width: 45%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#d99b00,#ffe276); content: ''; animation: brand-launch-progress 1.1s ease-in-out infinite; }
+.brand-launch-overlay { animation: brand-launch-fade .7s ease-in forwards; }
+@keyframes brand-launch-appear { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes brand-launch-progress { from { transform: translateX(-110%); } to { transform: translateX(240%); } }
+@keyframes brand-launch-fade { 0%,84% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; pointer-events: none; } }
+
+/* Shared public shell and calls to action */
+.header { background: var(--brand-white); border-color: var(--brand-line); }
+.brand { color: var(--brand-black); }
+.brand-gh { color: var(--brand-gold-deep); }
+.brand-mark { background: var(--brand-black); }
+.brand-mark span { background: var(--brand-gold); }
+.nav button.active { color: var(--brand-black); }
+.nav button.active:after { background: var(--brand-gold); }
+.signup-button,.primary { background: var(--brand-black); color: var(--brand-gold); }
+.signup-button:hover,.primary:hover { background: #29220d; color: #ffcf37; }
+.mobile-menu,.login-link:hover,.header-name:hover { color: var(--brand-gold-deep); }
+.hero h1,.inner-head h1 { color: var(--brand-black); }
+.hero h1 span { color: var(--brand-gold-deep); }
+.eyebrow { color: #9a7000; }
+.hero-art .art-dot,.testbar>span:first-child { background: var(--brand-gold); }
+.hero-art .progress-track span { background: linear-gradient(90deg,var(--brand-gold-deep),#ffdc62); }
+.hero-art .network-emblem { background: var(--brand-gold-soft); color: #725200; }
+.benefits { border-color: var(--brand-line); }
+
+/* Admin console: black navigation, warm white workspace, gold controls */
+.admin-layout,.admin-workspace { background: #f6f3e9; color: var(--brand-ink); }
+.admin-sidebar { background: var(--brand-black); color: #f7f3e7; }
+.admin-brand { border-color: #ffffff20; }
+.admin-brand-mark { background: linear-gradient(145deg,#ffd84b,var(--brand-gold-deep)) !important; }
+.admin-nav-label { color: #c8ad59; }
+.admin-sidebar nav button { color: #e7e2d5; }
+.admin-sidebar nav button:hover { background: #ffffff12; color: var(--brand-white); }
+.admin-sidebar nav button.active { background: var(--brand-gold); color: var(--brand-black); box-shadow: inset 3px 0 #fff0a2; }
+.admin-sidebar nav button.active svg { color: var(--brand-black); }
+.admin-sidebar>.admin-logout-link { color: #f1e9d5; }
+.admin-sidebar>.admin-logout-link:hover { background: #ffffff12; color: var(--brand-gold); }
+.admin-sidebar-bottom { border-color: #ffffff20; background: #181715; color: #e9e2cf; }
+.admin-sidebar-bottom b { color: var(--brand-white); }
+.admin-sidebar-bottom small { color: #c2b999; }
+.admin-topbar { background: #fffdf7; border-color: var(--brand-line); }
+.admin-heading h1,.admin-card h2,.api-providers-heading h2,.api-provider-credentials h2 { color: var(--brand-black); }
+.admin-content { color: var(--brand-ink); }
+.admin-card,.admin-metric,.api-providers-panel,.api-provider-credentials { border-color: #e8dfc7; }
+.admin-card-heading button,.ops-primary,.admin-update-form .primary,
+.api-provider-toolbar button.add,.api-provider-actions button.green,
+.api-active-provider-note button,.admin-layout button[class*="primary"],
+.admin-layout button[class*="submit"],.admin-layout button[class*="save"],
+.admin-layout .admin-wallet-apply,.admin-layout .admin-update-actions button:not(.delete):not(.toggle) { background: var(--brand-gold); color: var(--brand-black); }
+.admin-card-heading button:hover,.ops-primary:hover,.api-provider-toolbar button.add:hover,
+.api-provider-actions button.green:hover,.api-active-provider-note button:hover { background: #e8ad08; color: var(--brand-black); }
+.admin-sidebar .admin-brand b { color: var(--brand-white); }
+.admin-layout .admin-action { border-color: #e3d6ad; color: var(--brand-black); }
+.admin-layout .admin-action:hover { border-color: var(--brand-gold-deep); background: var(--brand-gold-soft); }
+.admin-layout .admin-heading .admin-back-button:hover { border-color: var(--brand-gold); }
+
+/* Warm gold customer canvas; preserve the established network bundle colors. */
+.customer-storefront { --brand-customer-gold: #f3b900; --brand-customer-gold-light: #ffdf35; }
+.store-bundles .store-bundle,.network-category.mtn,.network-category.at,
+.network-category.telecel,.airtime-network-options button.mtn.active,
+.airtime-network-options button.at.active,.airtime-network-options button.telecel.active { color: inherit; }
+
+/* Agent workspace retains its dark identity; gold marks the brand actions and selection. */
+.agent-dashboard-active .agent-sidebar { background: var(--brand-black); }
+.agent-dashboard-active .agent-sidebar nav button.active { background: var(--brand-gold); color: var(--brand-black); }
+.agent-dashboard-active .agent-sidebar nav button.active svg { color: var(--brand-black); }
+.agent-dashboard-active .agent-sidebar-logout { color: #ffcf37; }
+.agent-dashboard-active .agent-back-button,.agent-dashboard-active .agent-refresh,
+.agent-dashboard-active .agent-sidebar nav button:not(.active):hover { border-color: #d8a600; }
+.agent-dashboard-active .agent-main-head h1,.agent-dashboard-active .agent-kicker { color: #f5bd19; }
+.agent-dashboard-active .agent-main .agent-primary,
+.agent-dashboard-active .agent-main .agent-action-primary { background: var(--brand-gold); color: var(--brand-black); }
+
+@media (max-width: 800px) {
+  .admin-sidebar { background: var(--brand-black); }
+  .brand-logo { width: 50px; height: 50px; }
+  .dashboard-brand-logo { width: 52px; height: 52px; }
+  .shop-brand-icon { width: 52px; height: 52px; }
+  .customer-storefront .shop-brand-icon.customer-brand-image { width: 54px; height: 54px; }
+  .admin-brand-mark { width: 56px; height: 56px; }
+  .agent-brand-mark img,.agent-dashboard-active .agent-brand-mark img { width: 46px; height: 46px; }
+}
+
+/* Site-wide logo gradients. Keep purpose-built network cards, announcement cards,
+   and the independently themed Admin and Agent dashboards on their own styles. */
+body { background: linear-gradient(135deg,#fff9df 0%,#f7edd1 48%,#fff3d1 100%); }
+.app-shell { background: linear-gradient(145deg,#fffaf0 0%,#f8efd8 48%,#fff7e6 100%); }
+.header { background: linear-gradient(105deg,#fffdf4 0%,#fff4cf 54%,#f7d566 100%); border-bottom-color: #e9c34d; }
+.signup-button,.primary:not(.admin-layout .primary) { background: linear-gradient(110deg,#111 0%,#292016 45%,#d88c00 100%); color: #fff6ce; box-shadow: 0 7px 18px #9a680033; }
+.signup-button:hover,.primary:not(.admin-layout .primary):hover { background: linear-gradient(110deg,#090909 0%,#8a4d00 50%,#ffc629 100%); color: #fff; }
+.testbar { background: linear-gradient(90deg,#fff2bf,#fffaf0 52%,#f4d76d); color: #604500; }
+.hero-art .phone-card,.benefits,.feature-card,.faq-item,.panel,.metric-card,.dashboard-stats article,.dashboard-recent { background: linear-gradient(145deg,#fffefa 0%,#fff8e5 56%,#f9e7a7 100%); border-color: #e8cf75; }
+.hero-art .phone-card { box-shadow: 0 18px 45px #8b5b0020; }
+.hero h1 span,.eyebrow,.hero-proof b { color: #a36a00; }
+.nav button.active { color: #201700; }
+.nav button.active:after { background: linear-gradient(90deg,#f5bd19,#f97316); }
+.brand-gh { color: #b96f00; }
+.brand-mark { background: linear-gradient(145deg,#17120a,#6f4700,#f5bd19); }
+.brand-mark span { background: linear-gradient(180deg,#fff3a3,#f5bd19); }
+
+/* Carry the same gold-to-orange foil through the uncustomized storefront chrome. */
+.customer-storefront,
+.customer-storefront .shop-content { background-color: #f3b900; background-image: linear-gradient(145deg,#ffdf35 0%,#ffc400 34%,#eea700 70%,#ffda29 100%); }
+.customer-storefront .shop-header { background: linear-gradient(110deg,#efab00 0%,#ffdf35 44%,#f2b400 72%,#fff0a0 100%); }
+.customer-storefront .network-category:not(.mtn):not(.at):not(.telecel),
+.customer-storefront .network-category.bigtime-folder,
+.customer-storefront .network-category.afa-folder,
+.customer-storefront .network-category.info-folder { background-image: linear-gradient(135deg,#ffe45b 0%,#ffd11b 44%,#f1ae00 100%) !important; }
+.customer-storefront .shop-bottom-nav { background-image: linear-gradient(115deg,#ffdf35,#f8ba00 55%,#e8a000); }
+.customer-storefront .store-drawer { background-image: linear-gradient(155deg,#ffdf35,#f0ad00 75%,#d88700); }
+.customer-storefront .shop-account-actions .shop-register { background-image: linear-gradient(105deg,#4c1d95 0%,#7c22c8 60%,#f97316 100%); }
+.customer-storefront .shop-account-actions .shop-login { background: linear-gradient(105deg,#090909,#252019 72%,#593b08); color: #fff; }
+.customer-storefront .track-prompt { background-image: linear-gradient(105deg,#f97316 0%,#ed4d00 55%,#c93c00 100%); }
+.customer-storefront .public-shop-update,
+.customer-storefront .public-shop-update.warning,
+.customer-storefront .public-shop-update.success { background-color: #fff; background-image: none; }
+.customer-storefront .store-bundle,
+.customer-storefront .network-category.mtn,
+.customer-storefront .network-category.at,
+.customer-storefront .network-category.telecel { background-image: none; }
+
+/* Storefront now follows the Agent workspace's navy, slate, and blue-violet palette. */
+.app-shell:has(.customer-storefront) { background: #263b5c; }
+.customer-storefront,
+.customer-storefront .shop-content { background: linear-gradient(145deg,#263b5c 0%,#203450 55%,#172942 100%); color: #f7f9ff; }
+.customer-storefront .shop-header { background: linear-gradient(110deg,#203450,#263b5c 60%,#172942); border-color: #ffffff20; }
+.customer-storefront .shop-brand b,.customer-storefront .shop-section-heading h2 { color: #f7f9ff; }
+.customer-storefront .shop-brand small,.customer-storefront .shop-section-heading p { color: #cbd7eb; }
+.customer-storefront .shop-icon-button { background: #203450; border-color: #ffffff2b; color: #f7f9ff; }
+.customer-storefront .network-category:not(.mtn):not(.at):not(.telecel),
+.customer-storefront .network-category.bigtime-folder,
+.customer-storefront .network-category.afa-folder,
+.customer-storefront .network-category.info-folder { background: linear-gradient(140deg,#203450,#2d466c 62%,#263b5c) !important; border-color: #ffffff2b !important; }
+.customer-storefront .category-details h3 { color: #f7f9ff; }
+.customer-storefront .category-details p { color: #cbd7eb; }
+.customer-storefront .folder-open-hint { background: linear-gradient(135deg,#3475f6,#7139e5); border-color: #ffffff32; color: #fff; }
+.customer-storefront .shop-account-actions .shop-register { background: linear-gradient(100deg,#3475f6,#7139e5); border-color: #8fb2ff; color: #fff; }
+.customer-storefront .shop-account-actions .shop-login { background: linear-gradient(110deg,#101a2a,#203450); border-color: #ffffff24; color: #fff; }
+.customer-storefront .shop-bottom-nav { background: #172942f2; border-color: #ffffff20; }
+.customer-storefront .shop-bottom-nav button,
+.customer-storefront .shop-bottom-nav>a { background: linear-gradient(145deg,#203450,#2a4267); border-color: #ffffff24; color: #f7f9ff; }
+.customer-storefront .shop-bottom-nav button svg,
+.customer-storefront .shop-bottom-nav>a svg { color: #a9c5ff; stroke: #a9c5ff; }
+.customer-storefront .store-drawer { background: linear-gradient(155deg,#203450,#172942); color: #f7f9ff; }
+.customer-storefront .drawer-brand-card { background: #2a4267; border-color: #ffffff24; }
+.customer-storefront .drawer-brand-card b { color: #fff; }
+.customer-storefront .drawer-brand-card small { color: #cbd7eb; }
+.customer-storefront .drawer-links>button,
+.customer-storefront .drawer-links>a { background: #2a4267; color: #f7f9ff; }
+.customer-storefront .shop-footer { background: #172942; color: #cbd7eb; }
+.customer-storefront .shop-footer strong,.customer-storefront .shop-footer span { color: #a9c5ff; }
+.customer-storefront .public-shop-update,
+.customer-storefront .public-shop-update.warning,
+.customer-storefront .public-shop-update.success { background: #fff; background-image: none; color: #172033; }
+.customer-storefront .store-bundle,
+.customer-storefront .network-category.mtn,
+.customer-storefront .network-category.at,
+.customer-storefront .network-category.telecel { background-image: none; }
+
+.auth-brand-logo { width: 144px; height: 144px; margin: 4px auto 17px; overflow: hidden; border: 1px solid #d4a82a; border-radius: 20px; background: #070707; box-shadow: 0 10px 26px #131c2c2a; }
+.auth-brand-logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 520px) { .auth-brand-logo { width: 124px; height: 124px; margin-bottom: 13px; border-radius: 17px; } }
+
+/* Match the supplied gold storefront reference; only the order-tracking card is violet. */
+.app-shell:has(.customer-storefront) { background: #d99c00; }
+.customer-storefront,
+.customer-storefront .shop-content {
+  background-color: #efb900;
+  background-image:
+    radial-gradient(ellipse at 74% 3%,#fff7b88c 0,transparent 20%),
+    linear-gradient(168deg,transparent 0 11%,#ffd83c 12%,#fff4a1 13%,#e7ad05 15%,transparent 19%),
+    linear-gradient(12deg,transparent 0 27%,#fff29a 29%,#f5c51b 31%,#a76f00 34%,transparent 38%),
+    linear-gradient(171deg,transparent 0 57%,#ffe764 59%,#fff5b6 60%,#e0a600 63%,transparent 67%),
+    linear-gradient(145deg,#ffe028 0%,#f4bd00 36%,#d99400 62%,#ffd51c 100%);
+  background-size: 100% 100%;
+  color: #101010;
+}
+.customer-storefront { background-color:#e8aa00; }
+.customer-storefront .shop-header {
+  background: linear-gradient(108deg,#d99800 0%,#ffdc27 30%,#f3bd00 59%,#e4a400 100%);
+  border-color: #fff08a;
+  box-shadow: 0 5px 18px #76500050;
+}
+.customer-storefront .shop-brand b,.customer-storefront .shop-section-heading h2,
+.customer-storefront .shop-section-heading p,.customer-storefront .category-details h3,
+.customer-storefront .category-details p { color: #090909; }
+.customer-storefront .shop-brand small { color:#302300; }
+.customer-storefront .shop-icon-button { background:#15120a; border-color:#fff0a0; color:#fff; }
+.customer-storefront .shop-account-actions { border-color:#fff1a070; }
+.customer-storefront .shop-account-actions .shop-register { background:linear-gradient(105deg,#5d0dbb 0%,#7610d2 66%,#4a00a8 100%); border:2px solid #fff; color:#fff; box-shadow:0 7px 19px #4b148c5c; }
+.customer-storefront .shop-account-actions .shop-login { background:linear-gradient(105deg,#050505,#16120a); border:2px solid #fff1a0; color:#fff; }
+.customer-storefront .track-prompt { background:linear-gradient(112deg,#5617b4,#762bd7 55%,#4f11ae); border-color:#e4caff; color:#fff; box-shadow:0 9px 22px #42128c55; }
+.customer-storefront .track-prompt b,.customer-storefront .track-prompt small,.customer-storefront .track-chevron { color:#fff; }
+.customer-storefront .track-clock { border-color:#e7d1ff; color:#fff; }
+.pwa-install-button { position:fixed; right:22px; bottom:92px; z-index:1000; display:inline-flex; align-items:center; gap:9px; padding:13px 18px; border:1px solid #ffe276; border-radius:999px; background:linear-gradient(110deg,#d99b00,#f5bd19 55%,#ffe276); color:#100d04; font:700 14px/1 inherit; box-shadow:0 8px 24px #0006; cursor:pointer; }
+@media(max-width:640px){.pwa-install-button{right:16px;bottom:86px;padding:12px 15px;font-size:13px}}
+.customer-storefront .network-category,
+.customer-storefront .network-category.bigtime-folder,
+.customer-storefront .network-category.afa-folder,
+.customer-storefront .network-category.info-folder { background:#050505 !important; background-image:none !important; border-color:#292929 !important; color:#fff; }
+.customer-storefront .category-details h3,.customer-storefront .category-details p { color:#fff; }
+.customer-storefront .whatsapp-channel-cta { background:linear-gradient(110deg,#5d0dbb 0%,#7610d2 58%,#4a00a8 100%); border-color:#c99aff; color:#fff; box-shadow:0 8px 20px #42128c45; }
+.customer-storefront .whatsapp-channel-cta small { color:#f0e4ff; }
+.customer-storefront .whatsapp-channel-cta:hover { background:linear-gradient(110deg,#6b16cc,#8428e6 58%,#5818bd); border-color:#e4caff; }
+.app-shell .storefront.customer-storefront .shop-content .network-categories .network-category,
+.app-shell .storefront.customer-storefront .shop-content .network-categories .network-category.bigtime-folder,
+.app-shell .storefront.customer-storefront .shop-content .network-categories .network-category.afa-folder,
+.app-shell .storefront.customer-storefront .shop-content .network-categories .network-category.info-folder { background:#050505 !important; background-image:none !important; border-color:#292929 !important; }
+.app-shell .storefront.customer-storefront .shop-content .network-categories .network-category .category-details h3,
+.app-shell .storefront.customer-storefront .shop-content .network-categories .network-category .category-details p { color:#fff !important; }
+.app-shell .storefront.customer-storefront .shop-content .afa-folder-page .shop-section-heading h2,
+.app-shell .storefront.customer-storefront .shop-content .afa-folder-page .shop-section-heading p,
+.app-shell .storefront.customer-storefront .shop-content .afa-folder-page .afa-request-title b,
+.app-shell .storefront.customer-storefront .shop-content .afa-folder-page .afa-request-title small { color:#fff !important; }
+.customer-storefront .network-category,
+.customer-storefront .network-category.bigtime-folder,
+.customer-storefront .network-category.afa-folder,
+.customer-storefront .network-category.info-folder { background:#050505 !important; border-color:#1c1c1c !important; box-shadow:0 9px 20px #5637003b; }
+.customer-storefront .category-details h3,.customer-storefront .category-details p { color:#fff; }
+.customer-storefront .folder-open-hint { background:#080808; border-color:#fff; color:#fff; }
+.customer-storefront .shop-bottom-nav { background:transparent; border:0; box-shadow:none; }
+.customer-storefront .shop-bottom-nav button,
+.customer-storefront .shop-bottom-nav>a { background:#050505; border-color:#242424; color:#fff; box-shadow:0 7px 18px #61400038; }
+.customer-storefront .shop-bottom-nav button svg,.customer-storefront .shop-bottom-nav>a svg { color:#f97316; stroke:#f97316; }
+.customer-storefront .shop-bottom-nav button:nth-child(2) svg { color:#8b20df; stroke:#8b20df; }
+.customer-storefront .shop-bottom-nav button:nth-child(3) svg { color:#20c878; stroke:#20c878; }
+.customer-storefront .store-drawer { background:linear-gradient(150deg,#080808,#17130a); color:#fff; }
+.customer-storefront .drawer-brand-card,.customer-storefront .drawer-links>button,
+.customer-storefront .drawer-links>a { background:#111; border-color:#292929; color:#fff; }
+.customer-storefront .drawer-brand-card b { color:#fff; }
+.customer-storefront .drawer-brand-card small { color:#d0d0d0; }
+.customer-storefront .shop-footer { background:transparent; color:#24200f; }
+.customer-storefront .shop-footer strong,.customer-storefront .shop-footer span { color:#17120a; }
+.customer-storefront .public-shop-update,
+.customer-storefront .public-shop-update.warning,
+.customer-storefront .public-shop-update.success { background:#fff; background-image:none; color:#172033; }
+.customer-storefront .store-bundle,
+.customer-storefront .network-category.mtn,
+.customer-storefront .network-category.at,
+.customer-storefront .network-category.telecel { background-image:none; }
+
+/* Keep the storefront account actions and tracking card aligned with the supplied reference. */
+.customer-storefront .shop-account-actions .shop-login { background:linear-gradient(105deg,#5d0dbb 0%,#7610d2 66%,#4a00a8 100%); border:2px solid #fff; color:#fff; box-shadow:0 7px 19px #4b148c5c; }
+.customer-storefront .shop-account-actions .shop-register { background:linear-gradient(105deg,#050505,#16120a); border:2px solid #fff1a0; color:#fff; }
+.customer-storefront .track-prompt { background:linear-gradient(112deg,#5617b4,#762bd7 55%,#4f11ae); border-color:#e4caff; color:#fff; box-shadow:0 9px 22px #42128c55; }
+.customer-storefront .track-prompt b,.customer-storefront .track-prompt small,.customer-storefront .track-chevron { color:#fff; }
+.customer-storefront .track-clock { border-color:#e7d1ff; color:#fff; }
+
+/* Keep back cards readable after the dashboard theme overrides. */
+.agent-dashboard-active .agent-back-button,
+.admin-layout .admin-back-button,
+.storefront .network-page-back,
+.track-page .track-header > button,
+.agent-buy-title > button {
+  color: #080808 !important;
+  border: 1px solid #8b6500 !important;
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  background: #f5bd19 !important;
+  box-shadow: 0 3px 0 #8b6500, 0 5px 12px #20160020;
+}
+.agent-dashboard-active .agent-back-button:hover,
+.admin-layout .admin-back-button:hover,
+.storefront .network-page-back:hover,
+.track-page .track-header > button:hover,
+.agent-buy-title > button:hover {
+  background: #e6a900 !important;
+}
+.agent-dashboard-active .agent-back-button:focus-visible,
+.admin-layout .admin-back-button:focus-visible,
+.storefront .network-page-back:focus-visible,
+.track-page .track-header > button:focus-visible,
+.agent-buy-title > button:focus-visible {
+  outline: 3px solid #17120a;
+  outline-offset: 3px;
+}
+
+/* Keep typed values comfortably readable on phones and prevent iOS input zoom. */
+.auth-modal .form-input {
+  min-height: 50px;
+  height: 50px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.phone-field {
+  min-height: 50px;
+  height: 50px;
+}
+
+.phone-field input {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.site-back-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:44px!important;padding:0 14px!important;border:1px solid #8b6500!important;border-radius:12px!important;background:#f5bd19!important;color:#080808!important;box-shadow:0 3px 0 #8b6500,0 5px 12px #20160020!important;font:700 12px 'DM Sans',sans-serif!important;white-space:nowrap;cursor:pointer}.site-back-button:hover{background:#e6a900!important}.site-back-button:focus-visible{outline:3px solid #17120a;outline-offset:3px}
