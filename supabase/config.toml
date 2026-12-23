@@ -65,3 +65,6 @@ verify_jwt = false
 
 [functions.admin-retry-unknown-datahub-wallet-order]
 verify_jwt = false
+
+[functions.bundle-order-recovery]
+verify_jwt = false

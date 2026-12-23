@@ -108,6 +108,18 @@ Deno.serve(async (request: Request) => {
   const service = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const eventName = String(event?.event ?? "");
   const reference = typeof event?.data?.reference === "string" ? event.data.reference : "";
+  if (["refund.processed", "refund.failed", "refund.needs-attention"].includes(eventName)) {
+    const data = event?.data;
+    const amount = Number(data?.amount);
+    if (data?.currency !== "GHS" || !Number.isSafeInteger(amount) || amount <= 0 ||
+        typeof data?.transaction_reference !== "string") return response(200, { received: true, ignored: true });
+    const { error } = await service.rpc("record_bundle_paystack_refund", {
+      p_transaction: data.transaction_reference, p_refund: typeof data.refund_reference === "string" ? data.refund_reference : null,
+      p_amount: amount, p_state: eventName.slice("refund.".length),
+    });
+    if (error) return response(500, { error: "Could not record the refund status." });
+    return response(200, { received: true });
+  }
   if (["transfer.success", "transfer.failed", "transfer.reversed"].includes(eventName) && reference) {
     const transfer = event.data;
     const status = eventName === "transfer.success" ? "success" : eventName === "transfer.failed" ? "failed" : "reversed";
@@ -306,13 +318,13 @@ Deno.serve(async (request: Request) => {
   });
   if (claimError) return response(500, { error: "Verified payment could not be reconciled." });
   if (!claim?.newly_paid) return response(200, { received: true, duplicate: true });
-  const markPaidOrderFailed = async (reason: "ambiguous" | "rejected" | "invalid_plan", providerReference?: unknown) => {
+  const markPaidOrderFailed = async (reason: "ambiguous" | "rejected" | "invalid_plan", providerReference?: unknown, confirmed = false, direct = false) => {
     const deliveryStatus = reason === "ambiguous" ? "unknown" : "failed";
-    await service.rpc("update_live_order_delivery", { p_reference: claim.delivery_reference, p_delivery_status: deliveryStatus,
-      p_provider_transaction_id: typeof providerReference === "string" && providerReference.trim()
+    await service.rpc("record_bundle_provider_result", { p_provider: activeProvider, p_confirmed: confirmed, p_direct_rejection: direct, p_reference: claim.delivery_reference, p_delivery_status: deliveryStatus,
+      p_provider_transaction_id: direct ? null : typeof providerReference === "string" && providerReference.trim()
         ? providerReference.trim()
         : activeProvider === "hubnet" ? hubnetReference(claim.delivery_reference) : null });
-    console.warn("Paid order needs administrator review; no automatic refund was issued.", { orderId: claim.order_id, reason, deliveryStatus });
+    console.warn("Paid order provider outcome recorded.", { orderId: claim.order_id, reason, deliveryStatus });
   };
   await service.from("orders").update({ delivery_provider: activeProvider }).eq("id", claim.order_id);
   const size = String(claim.size ?? "").trim().match(/^(\d+(?:\.\d+)?)\s*(GB|MB)$/i);
@@ -352,11 +364,12 @@ Deno.serve(async (request: Request) => {
       ? (envelope?.status === true || envelope?.status === "success" || result?.success === true || result?.status === "success")
       : result?.success === true;
     const providerStatus = normalizeDeliveryStatus(resultData.status ?? resultData.delivery_status ?? resultData.orderStatus ?? resultData.order_status);
-    if (delivery.ok && !accepted && (activeProvider === "hubnet" ? hubnetExplicitlyRejected(result) : dataHubExplicitlyRejected(result))) {
+    if ((delivery.ok || [400, 422].includes(delivery.status)) && !accepted && (activeProvider === "hubnet" ? hubnetExplicitlyRejected(result) : dataHubExplicitlyRejected(result))) {
       const reason = String(envelope?.message ?? result?.message ?? result?.error ?? resultData?.message ?? "")
         .replace(/[<>\r\n]+/g, " ").trim().slice(0, 180);
       console.error(`${activeProvider} rejected paid delivery`, { reference: claim.delivery_reference, networkKey, httpStatus: delivery.status, reason });
-      await markPaidOrderFailed("rejected", providerReference);
+      const direct = activeProvider === "hubnet" && !providerReference && !providerStatus;
+      await markPaidOrderFailed(direct || activeProvider === "datahub" ? "rejected" : "ambiguous", providerReference, direct, direct);
     } else if (delivery.ok && accepted && providerStatus === "failed" && activeProvider === "hubnet") {
       let confirmedStatus: "delivered" | "failed" | "processing" | null = null;
       try {
@@ -367,7 +380,7 @@ Deno.serve(async (request: Request) => {
       if (!confirmedStatus) {
         await markPaidOrderFailed("ambiguous", providerReference);
       } else if (confirmedStatus === "failed") {
-        await markPaidOrderFailed("rejected", providerReference);
+        await markPaidOrderFailed("rejected", providerReference, true);
       } else {
         await service.rpc("update_live_order_delivery", {
           p_reference: claim.delivery_reference,

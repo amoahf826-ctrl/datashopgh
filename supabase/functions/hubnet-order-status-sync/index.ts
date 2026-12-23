@@ -166,8 +166,9 @@ Deno.serve(async (request: Request) => {
       const resolvedReference = returnedReference === undefined
         ? fallbackReference
         : String(returnedReference).trim() || fallbackReference;
-      if (deliveryStatus === order.delivery_status && resolvedReference === savedReference) return;
-      const { error: updateError } = await service.rpc("update_live_order_delivery", {
+      if (deliveryStatus === order.delivery_status && resolvedReference === savedReference && deliveryStatus !== "failed") return;
+      const { error: updateError } = await service.rpc("record_bundle_provider_result", {
+        p_provider: "hubnet", p_confirmed: true,
         p_reference: order.delivery_reference,
         p_delivery_status: deliveryStatus,
         p_provider_transaction_id: resolvedReference,
@@ -199,3 +200,5 @@ Deno.serve(async (request: Request) => {
   }
   return json(200, { success: true, checked: orders?.length ?? 0, updated, lookup_errors: lookupErrors, status_unavailable: statusUnavailable, update_errors: updateErrors });
 });
+
+

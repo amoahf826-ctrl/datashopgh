@@ -128,7 +128,8 @@ Deno.serve(async (request: Request) => {
     return reply(400, { error: "Webhook recipient does not match the order." });
   }
 
-  const { error: updateError } = await service.rpc("update_live_order_delivery", {
+  const { error: updateError } = await service.rpc("record_bundle_provider_result", {
+        p_provider: "datahub", p_confirmed: true,
     p_reference: order.delivery_reference,
     p_delivery_status: deliveryStatus,
     p_provider_transaction_id: data.reference,
@@ -137,3 +138,5 @@ Deno.serve(async (request: Request) => {
 
   return reply(200, { received: true, updated: true });
 });
+
+

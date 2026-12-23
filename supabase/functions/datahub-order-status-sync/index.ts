@@ -164,7 +164,8 @@ Deno.serve(async (request: Request) => {
           continue;
         }
         if (status === order.delivery_status && resolvedReference === providerReference) continue;
-        const { error: updateError } = await service.rpc("update_live_order_delivery", {
+        const { error: updateError } = await service.rpc("record_bundle_provider_result", {
+        p_provider: "datahub", p_confirmed: true,
           p_reference: order.delivery_reference,
           p_delivery_status: status,
           p_provider_transaction_id: resolvedReference || null,
@@ -204,3 +205,5 @@ Deno.serve(async (request: Request) => {
     update_errors: updateErrors,
   });
 });
+
+

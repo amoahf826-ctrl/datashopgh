@@ -334,17 +334,19 @@ Deno.serve(async (request: Request) => {
       return json(200, { success: true, ...order, delivery_status: "failed", wallet_balance: order.wallet_balance,
         message: `DataHub rejected the order${reason ? `: ${reason}` : ""}. Your wallet debit remains pending administrator review.` });
     }
-    if (activeProvider === "hubnet" && delivery.ok && !accepted && hubnetExplicitlyRejected(result)) {
+    if (activeProvider === "hubnet" && (delivery.ok || [400, 422].includes(delivery.status)) && !accepted && hubnetExplicitlyRejected(result) &&
+        !providerResponseReference && !providerStatus) {
       const reason = String(envelope?.message ?? result?.message ?? result?.error ?? resultData?.message ?? "")
         .replace(/[<>\r\n]+/g, " ").trim().slice(0, 180);
       console.error("Hubnet rejected wallet delivery", { reference: deliveryReference, networkKey, httpStatus: delivery.status, reason });
-      await service.rpc("update_live_order_delivery", {
+      await service.rpc("record_bundle_provider_result", {
+        p_provider: "hubnet", p_confirmed: true, p_direct_rejection: true,
         p_reference: deliveryReference,
         p_delivery_status: "failed",
-        p_provider_transaction_id: providerTransactionReference,
+        p_provider_transaction_id: null,
       });
       return json(200, { success: true, ...order, delivery_status: "failed", wallet_balance: order.wallet_balance,
-        message: `The order was rejected${reason ? `: ${reason}` : ""}. Your wallet debit remains pending administrator review.` });
+        message: `Hubnet rejected the order${reason ? `: ${reason}` : ""}. DataHub fallback is scheduled.` });
     }
     if (delivery.ok && accepted && providerTransactionReference && providerStatus) {
       if (providerStatus === "failed") {
@@ -368,7 +370,8 @@ Deno.serve(async (request: Request) => {
               message: confirmedStatus === "delivered" ? "Data delivered successfully." : "Hubnet is processing the order." });
           }
         }
-        await service.rpc("update_live_order_delivery", { p_reference: deliveryReference, p_delivery_status: "failed",
+        await service.rpc("record_bundle_provider_result", {
+          p_provider: activeProvider, p_confirmed: true, p_reference: deliveryReference, p_delivery_status: "failed",
           p_provider_transaction_id: providerTransactionReference });
         const providerReason = String(resultData.message ?? result?.message ?? result?.error ?? "").replace(/[<>\r\n]+/g, " ").trim().slice(0, 180);
         const unverifiedNumber = providerIndicatesUnverified(resultData, result);

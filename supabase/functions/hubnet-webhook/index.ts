@@ -88,7 +88,8 @@ Deno.serve(async (request: Request) => {
       if (lookupError || matches?.length !== 1 || !matches[0]?.delivery_reference) return json(200, { received: true, verified: false });
       internalReference = matches[0].delivery_reference;
     }
-    const { error } = await service.rpc("update_live_order_delivery", {
+    const { error } = await service.rpc("record_bundle_provider_result", {
+        p_provider: "hubnet", p_confirmed: true,
       p_reference: internalReference,
       p_delivery_status: deliveryStatus,
       p_provider_transaction_id: envelope?.transaction_id ?? envelope?.data?.transaction_id ?? hubnetReference(internalReference),
@@ -99,3 +100,5 @@ Deno.serve(async (request: Request) => {
     return json(500, { error: "Could not verify provider status." });
   }
 });
+
+
